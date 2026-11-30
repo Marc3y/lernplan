@@ -573,7 +573,7 @@ export const WLA_DAYS: Day[] = [
     ["10", "ueben", "<b>Übungen</b> unten."],
     ["5", "test", "<b>Selbsttest.</b> Aufgabe 2 auf Papier beantworten."]
    ],
-   notes: [["warn", "Anlage 1 fehlt auf dem Foto", "Die Arbeit gibt einen Gesetzesauszug als Anlage 1 dazu. Du musst also nichts auswendig wissen, sondern die Artikel dort finden. Lern trotzdem die Liste, dann geht es schneller: Art. 9 Abs. 3, 2, 12, 14, dazu 3, 15, 20."]],
+   notes: [["tip", "Anlage 1", "In der Arbeit bekommst du einen Gesetzesauszug als Anlage 1 dazu, dort suchst du die Artikel heraus. Lern trotzdem die Liste, dann geht es schneller: Art. 9 Abs. 3, 2, 12, 14, dazu 3, 15, 20."]],
    vids: [], links: [["Zur Arbeit", "#klausur"]],
    checks: ["2a Art. 9 Abs. 3 GG als Grundlage des Tarifrechts nennen", "2a drei weitere Ordnungsmerkmale mit Artikel nennen", "2b erläutern, warum staatliche Eingriffe in der Sozialen Marktwirtschaft grundlegend sind"],
    groups: ["2a", "2b"],
@@ -643,11 +643,11 @@ export const WLA_META: CourseMeta = {
  unitsLabel: "Aufgaben",
  eyebrow: "Wirtschaftslehre · Gleiche Arbeit",
  topic: "in der WL-Arbeit.",
- intro: "Nur die Aufgaben aus der Klassenarbeit, genau so wie sie auf dem Blatt stehen: Aufgabe 1 (Tarifvertrag, Lohnerhöhung in der Rüstungsindustrie, 11 Punkte) und Aufgabe 2 (Grundgesetz und Staatseingriffe, 4 Punkte). Zu jeder Teilaufgabe gibt es eine Musterlösung zum Auswendiglernen. Die Arbeit hat 25 Punkte, auf dem Foto sind nur 15 zu sehen.",
+ intro: "Nur die Aufgaben aus der Klassenarbeit, genau so wie sie auf dem Blatt stehen: Aufgabe 1 (Tarifvertrag, Lohnerhöhung in der Rüstungsindustrie, 11 Punkte) und Aufgabe 2 (Grundgesetz und Staatseingriffe, 4 Punkte). Zu jeder Teilaufgabe gibt es eine Musterlösung zum Auswendiglernen. Auf dem Blatt steht „/25 Punkte“. Falls in der Arbeit noch etwas dazukommt, deckt „15 Punkte“ den Rest von BPE 6 und 7 ab.",
  how: "Erst die Musterlösung einer Teilaufgabe lesen, dann die Übungen dazu, zum Schluss die Teilaufgabe frei auf Papier schreiben und vergleichen. Die Probeklausur ist exakt die Arbeit.",
- navExam: "Die Arbeit, " + WLA_EXAM.reduce((a, t) => a + t.p, 0) + " von 25 Punkten",
+ navExam: "Die Arbeit, " + WLA_EXAM.reduce((a, t) => a + t.p, 0) + " Punkte",
  examMins: 30,
  examEyebrow: "Genau die Arbeit",
- examLede: "Wörtlich die Aufgaben vom Blatt. Auf Papier schreiben, erst danach die Musterlösung aufklappen. Die restlichen 10 Punkte stehen vermutlich auf der Rückseite, die kennen wir nicht.",
+ examLede: "Wörtlich die Aufgaben vom Blatt. Auf Papier schreiben, erst danach die Musterlösung aufklappen.",
  formulasLede: "Das allgemeine Merkblatt zu BPE 6 und 7. Für die Arbeit reichen Tarifrecht, Preis-Mengen-Diagramm und die GG-Artikel."
 };

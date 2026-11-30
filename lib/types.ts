@@ -19,6 +19,7 @@ export interface Progress {
   inf?: SubjectProgress;
   mat?: SubjectProgress;
   wl?: SubjectProgress;
+  wla?: SubjectProgress;
 }
 
 export type View = HTMLElement & { _render?: () => void; _renderPartner?: () => void };
@@ -133,6 +134,7 @@ export interface CourseMeta {
   intro: string;
   goal15: string;
   goalGut: string;
+  goalSame?: string;
   how: string;
   navExam: string;
   examMins: number;

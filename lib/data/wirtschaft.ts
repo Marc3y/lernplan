@@ -481,6 +481,7 @@ export const WL_META: CourseMeta = {
  topic: "in Wirtschaftslehre.",
  intro: "7 Lernteile aus euren Aufschrieben: Soziale Marktwirtschaft, Tarifrecht, Wettbewerbspolitik, Finanzierung staatlicher Aufgaben, Markt und Preisbildung, Staatseingriffe und Stabilitätsgesetz. Das ist im Bildungsplan Baden-Württemberg genau BPE 6 „Wirtschaftsordnung am Beispiel der Sozialen Marktwirtschaft“ und der Anfang von BPE 7 „Wirtschaftspolitische Ziele und Instrumente“.",
  goal15: "Alles: jede Erklärung, alle Übungen, dazu der Rest von BPE 7 laut Bildungsplan (BIP, Inflation, Konjunktur, Umwelt, Verteilung). Etwa 5 Stunden.",
+  goalSame: "Nur die Aufgaben vom Foto der Klassenarbeit, wörtlich, mit Musterlösung. Etwa 1 Stunde.",
  goalGut: "Nur das, was in euren Aufschrieben steht und sicher drankommt: Grundideen, Tarif, Kartell, Steuern, Börse, Diagramme, magisches Viereck. Etwa 3 Stunden.",
  how: "Jeder Teil beginnt mit „Erst verstehen“: kurze Erklärungen mit Tabellen und Diagrammen. Danach Übungen direkt hier, eine Checkliste „Du kannst …“ und drei Wiederholungsfragen. Diagramme immer zusätzlich auf Papier zeichnen. Zum Schluss die Probeklausur, ab 90 % bist du bereit.",
  navExam: "60 min, " + WL_EXAM.reduce((a, t) => a + t.p, 0) + " Punkte",
@@ -517,4 +518,136 @@ export const WL_META: CourseMeta = {
  tutor: "Wirtschaftslehre",
  sugs: ["Erklär mir Konsumenten- und Produzentenrente mit einem Beispiel.", "Frag mich die GG-Artikel der Sozialen Marktwirtschaft ab.", "Gib mir eine neue Börsenaufgabe mit Lösung zum Aufklappen.", "Was ist der Unterschied zwischen Kartell, Konzern und Fusion?"],
  errExample: "„Höchstpreis über dem Gleichgewichtspreis gezeichnet“"
+};
+
+function svgLohn() {
+  return svgOpen("Lohnerhöhung: Angebotskurve verschiebt sich nach links, Preis steigt, Menge sinkt") + AX + N0 + A0 +
+    '<line class="lb" stroke-dasharray="6 4" x1="40" y1="157" x2="230" y2="25"/><text class="lt" x="200" y="20">A₂</text>' +
+    '<line class="lh" stroke-dasharray="4 3" x1="40" y1="105" x2="155" y2="105"/><line class="lh" stroke-dasharray="4 3" x1="40" y1="91" x2="135" y2="91"/><line class="lh" stroke-dasharray="4 3" x1="155" y1="105" x2="155" y2="190"/><line class="lh" stroke-dasharray="4 3" x1="135" y1="91" x2="135" y2="190"/>' +
+    '<circle class="ld" cx="155" cy="105" r="4"/><circle class="ld" cx="135" cy="91" r="4"/><text class="lt" x="6" y="110">p₁</text><text class="lt" x="6" y="92">p₂</text><text class="lt" x="150" y="206">x₁</text><text class="lt" x="122" y="206">x₂</text><text x="186" y="150">Lohnkosten ↑</text><text x="186" y="164">A nach links</text></svg>';
+}
+
+const A1 = "Der Staat unterstützt durch seine Ausgaben für Verteidigung viele Unternehmen der Rüstungsindustrie, die beispielsweise Fahrzeuge oder Transportflugzeuge herstellen. Diese gehören zur Metallbranche, für die Tarifverträge gelten.";
+const A2 = "Das Tarifrecht ist nur ein Beispiel für die Ausgestaltung der Sozialen Marktwirtschaft in Deutschland, die sich aus verschiedenen Vorgaben des Grundgesetzes für die Bundesrepublik Deutschland ableiten lässt.";
+
+const S1a = "Ein <b>Tarifvertrag</b> ist ein kollektiver Vertrag zwischen einer Gewerkschaft (z. B. IG Metall) und einem Arbeitgeberverband (z. B. Gesamtmetall) oder einem einzelnen Arbeitgeber. Er regelt Mindestarbeitsbedingungen wie Lohn, Arbeitszeit und Urlaub für alle tarifgebundenen Beschäftigten einer Branche bzw. eines Tarifgebiets.<br>Ein <b>individueller Arbeitsvertrag</b> wird zwischen einem einzelnen Arbeitnehmer und seinem Arbeitgeber geschlossen und regelt nur dieses eine Arbeitsverhältnis (Tätigkeit, Gehalt, Arbeitszeit). Er darf den Tarifvertrag nicht unterschreiten (Unabdingbarkeit), nur zugunsten des Arbeitnehmers abweichen (Günstigkeitsprinzip).";
+const S1b = "<b>Arbeitnehmer:</b> höhere Löhne und gesicherte Mindestbedingungen durch die gemeinsame Verhandlungsmacht, Schutz vor Lohndumping.<br><b>Arbeitgeber:</b> Planungssicherheit, weil die Lohnkosten für die Laufzeit feststehen, und Arbeitsfrieden durch die Friedenspflicht (keine Streiks während der Laufzeit).";
+const S1ca = "<b>Gewerkschaften dafür:</b> 1. Durch die Staatsaufträge sind die Auftragsbücher voll und die Gewinne steigen, daran sollen die Beschäftigten beteiligt werden. 2. Die Preise sind gestiegen, die Lohnerhöhung gleicht den Kaufkraftverlust aus (außerdem: Fachkräftemangel, Kaufkraft stärkt die Konjunktur).<br><b>Arbeitgeberverbände dagegen:</b> 1. Höhere Lohnkosten verteuern die Produktion und schwächen die Wettbewerbsfähigkeit, auch international. 2. Die Staatsaufträge sind nicht dauerhaft sicher, eine dauerhafte Lohnerhöhung bleibt aber, wenn die Aufträge wegfallen (außerdem: Gefahr von Stellenabbau, Lohn-Preis-Spirale).";
+const S1cb = svgLohn() + "Die Lohnerhöhung erhöht die Produktionskosten der Hersteller von Transportflugzeugen. Zu jedem Preis wird deshalb weniger angeboten, die <b>Angebotskurve verschiebt sich nach links</b> (A → A₂). Bei unveränderter Nachfrage <b>steigt der Gleichgewichtspreis</b> (p₁ → p₂) und die <b>Gleichgewichtsmenge sinkt</b> (x₁ → x₂).<br>Im Diagramm: Achsen p und x, Kurven N und A, neue Kurve A₂ links davon, alter und neuer Schnittpunkt mit gestrichelten Linien zu p₁, p₂ und x₁, x₂.";
+const S1cc = "Zwei Vorschläge, z. B.:<br>1. <b>Einmalzahlung</b> (Prämie, z. B. Inflationsausgleich) statt einer dauerhaften Lohnerhöhung. Die Beschäftigten bekommen sofort Geld, die Lohnkosten steigen aber nicht dauerhaft.<br>2. <b>Stufenweise, geringere Erhöhung</b> mit längerer Laufzeit, z. B. 2 % jetzt und 2 % in einem Jahr.<br>Weitere Möglichkeiten: Beschäftigungsgarantie (Verzicht auf betriebsbedingte Kündigungen), Gewinnbeteiligung an den Rüstungsaufträgen, mehr Urlaubstage oder kürzere Arbeitszeit, Zuschuss zur betrieblichen Altersvorsorge.";
+const S2a = "<b>Tarifrecht:</b> Art. 9 Abs. 3 GG (Koalitionsfreiheit, Grundlage der Tarifautonomie).<br>Drei weitere, z. B.: <b>Art. 2 Abs. 1 GG</b> Vertrags-, Gewerbe- und Konsumfreiheit (freie Entfaltung der Persönlichkeit), <b>Art. 12 GG</b> Berufsfreiheit, <b>Art. 14 GG</b> Eigentum und Erbrecht mit Sozialbindung.<br>Ebenfalls richtig, je nach Anlage: Art. 3 GG Gleichheit vor dem Gesetz, Art. 15 GG Vergesellschaftung, Art. 20 GG Sozialstaatsprinzip.";
+const S2b = "Ein völlig freier Markt führt zu Problemen, die er selbst nicht löst: Unternehmen bilden Kartelle oder Monopole und schalten den Wettbewerb aus, wirtschaftlich Schwache (Kranke, Arbeitslose, Alte) bleiben ohne Absicherung, Arbeitnehmer sind dem Arbeitgeber einzeln unterlegen, Umweltschäden trägt die Allgemeinheit.<br>Deshalb setzt der Staat den <b>Rahmen</b>: Er sichert den Wettbewerb (GWB, Bundeskartellamt), sorgt für <b>sozialen Ausgleich</b> (Sozialversicherung, Sozialstaatsprinzip Art. 20 GG) und schützt Arbeitnehmer und Verbraucher. Grundsatz: „So viel Freiheit wie möglich, so viel staatlicher Zwang wie nötig.“ Ohne diese Eingriffe wäre es eine freie Marktwirtschaft, keine soziale.";
+
+export const WLA_DAYS: Day[] = [
+ { n: 1, date: "", wd: "", title: "Aufgabe 1: Tarifvertrag und Lohnerhöhung", short: "11 Punkte",
+   goal: "Du kannst jede Teilaufgabe von Aufgabe 1 der Klassenarbeit (Rüstungsindustrie, Tarifvertrag, Lohnerhöhung, Diagramm, Kompromiss) frei und vollständig beantworten.",
+   blocks: [
+    ["10", "skript", "<b>Aufgabe und Musterlösung lesen.</b> Oben bei „Erst verstehen“, Teil für Teil."],
+    ["10", "skript", "<b>Diagramm üben.</b> Die Lohnerhöhung dreimal auf Papier zeichnen, bis es ohne Vorlage klappt."],
+    ["15", "ueben", "<b>Übungen</b> unten."],
+    ["10", "test", "<b>Selbsttest.</b> Aufgabe 1 komplett auf Papier beantworten und mit der Musterlösung vergleichen."]
+   ],
+   notes: [["tip", "Punkte holen", "Bei „Nennen Sie jeweils zwei Argumente“ wirklich zwei pro Seite, also vier. Bei „Erläutern Sie mit Hilfe eines Diagramms“ gibt es Punkte für das Diagramm <b>und</b> für den Text."]],
+   vids: [], links: [["Zur Arbeit", "#klausur"]],
+   checks: ["1a Tarifvertrag und Arbeitsvertrag unterscheiden", "1b je einen Vorteil für Arbeitnehmer und Arbeitgeber nennen", "1c a je zwei Argumente für und gegen die Lohnerhöhung nennen", "1c b die Lohnerhöhung im Preis-Mengen-Diagramm erläutern", "1c c zwei Kompromissvorschläge entwickeln"],
+   groups: ["1a", "1b", "1c a", "1c b", "1c c"],
+   ex: [
+    { t: "mc", g: "1a", q: "Wer schließt einen Tarifvertrag ab, wer einen individuellen Arbeitsvertrag?", o: ["Tarifvertrag: Gewerkschaft und Arbeitgeberverband (oder einzelner Arbeitgeber). Arbeitsvertrag: einzelner Arbeitnehmer und sein Arbeitgeber", "Beide: Arbeitnehmer und Arbeitgeber", "Tarifvertrag: Staat und Gewerkschaft. Arbeitsvertrag: Betriebsrat", "Tarifvertrag: Arbeitnehmer und Gewerkschaft"], a: 0, s: "Der Tarifvertrag ist kollektiv, der Arbeitsvertrag individuell." },
+    { t: "mc", g: "1a", q: "Wie hängen Tarifvertrag und Arbeitsvertrag zusammen?", o: ["Der Arbeitsvertrag darf den Tarifvertrag nicht unterschreiten, nur zugunsten des Arbeitnehmers abweichen", "Der Arbeitsvertrag geht immer vor", "Sie haben nichts miteinander zu tun", "Der Tarifvertrag ersetzt den Arbeitsvertrag"], a: 0, s: "Unabdingbarkeit und Günstigkeitsprinzip. Das bringt dir in 1a den zweiten Punkt." },
+    { t: "rev", g: "1a", q: "1a) Erklären Sie den Unterschied zwischen einem Tarifvertrag und einem individuellen Arbeitsvertrag. (2 P)", s: S1a },
+    { t: "mc", g: "1b", q: "Welcher Vorteil eines Tarifvertrags passt für die Arbeitgeber?", o: ["Planungssicherheit und Arbeitsfrieden durch die Friedenspflicht", "Höhere Löhne", "Schutz vor Lohndumping", "Kein Kündigungsschutz"], a: 0, s: "Für Arbeitnehmer: höhere Löhne, Schutz vor Lohndumping, Verhandlungsmacht." },
+    { t: "rev", g: "1b", q: "1b) Nennen Sie jeweils einen Vorteil eines Tarifvertrags für die Arbeitnehmer und für die Arbeitgeber. (2 P)", s: S1b },
+    { t: "mc", g: "1c a", q: "Welches Argument passt für die Gewerkschaften?", o: ["Durch die Staatsaufträge steigen die Gewinne, daran sollen die Beschäftigten beteiligt werden", "Höhere Lohnkosten schwächen die Wettbewerbsfähigkeit", "Die Staatsaufträge sind nicht dauerhaft sicher", "Es droht Stellenabbau"], a: 0, s: "Die anderen drei sind Argumente der Arbeitgeberverbände." },
+    { t: "mc", g: "1c a", q: "Welches Argument passt für die Arbeitgeberverbände gegen die Lohnerhöhung?", o: ["Die Staatsaufträge können wegfallen, die höheren Löhne bleiben aber dauerhaft", "Die Inflation hat die Kaufkraft gesenkt", "Es gibt Fachkräftemangel", "Die Auftragsbücher sind voll"], a: 0, s: "Weitere: höhere Kosten schwächen die (internationale) Wettbewerbsfähigkeit, Gefahr von Stellenabbau, Lohn-Preis-Spirale." },
+    { t: "rev", g: "1c a", q: "1c a) Nennen Sie jeweils zwei Argumente, die aus Sicht der Gewerkschaften für eine Lohnerhöhung sprechen und aus Sicht der Arbeitgeberverbände dagegen. (2 P)", s: S1ca },
+    { t: "mc", g: "1c b", q: "Welche Kurve verschiebt sich durch die Lohnerhöhung auf dem Markt für Transportflugzeuge?", o: ["Die Angebotskurve nach links, weil die Produktionskosten steigen", "Die Nachfragekurve nach rechts", "Die Angebotskurve nach rechts", "Die Nachfragekurve nach links"], a: 0, s: "Löhne sind Kosten der Anbieter. Höhere Kosten = weniger Angebot zu jedem Preis." },
+    { t: "mc", g: "1c b", q: "Was passiert mit Gleichgewichtspreis und -menge?", o: ["Der Preis steigt, die Menge sinkt", "Preis und Menge steigen", "Der Preis sinkt, die Menge steigt", "Beides sinkt"], a: 0, s: "A nach links bei gleicher Nachfrage: p ↑, x ↓." },
+    { t: "rev", g: "1c b", q: "1c b) Erläutern Sie mit Hilfe eines Preis-Mengen-Diagramms die Auswirkung einer solchen Lohnerhöhung auf dem Markt für Transportflugzeuge. (3 P)", s: S1cb },
+    { t: "mc", g: "1c c", q: "Welcher Vorschlag ist ein sinnvoller Kompromiss der Arbeitgeberverbände?", o: ["Eine Einmalzahlung statt einer dauerhaften Lohnerhöhung", "Gar nichts anbieten", "Die Gewerkschaft verbieten", "Den Mindestlohn senken"], a: 0, s: "Weitere: stufenweise geringere Erhöhung mit längerer Laufzeit, Beschäftigungsgarantie, Gewinnbeteiligung, mehr Urlaub oder kürzere Arbeitszeit, betriebliche Altersvorsorge." },
+    { t: "rev", g: "1c c", q: "1c c) Entwickeln Sie selbstständig zwei alternative Vorschläge, welche die Arbeitgeberverbände den Gewerkschaften unterbreiten können, um einen Kompromiss zu finden. (2 P)", s: S1cc }
+   ] },
+ { n: 2, date: "", wd: "", title: "Aufgabe 2: Grundgesetz und Staatseingriffe", short: "4 Punkte",
+   goal: "Du kannst die GG-Artikel für das Tarifrecht und drei weitere Ordnungsmerkmale nennen und erläutern, warum staatliche Eingriffe in der Sozialen Marktwirtschaft grundlegend sind.",
+   blocks: [
+    ["10", "skript", "<b>Aufgabe und Musterlösung lesen.</b> Die Artikel-Liste auswendig lernen."],
+    ["10", "ueben", "<b>Übungen</b> unten."],
+    ["5", "test", "<b>Selbsttest.</b> Aufgabe 2 auf Papier beantworten."]
+   ],
+   notes: [["warn", "Anlage 1 fehlt auf dem Foto", "Die Arbeit gibt einen Gesetzesauszug als Anlage 1 dazu. Du musst also nichts auswendig wissen, sondern die Artikel dort finden. Lern trotzdem die Liste, dann geht es schneller: Art. 9 Abs. 3, 2, 12, 14, dazu 3, 15, 20."]],
+   vids: [], links: [["Zur Arbeit", "#klausur"]],
+   checks: ["2a Art. 9 Abs. 3 GG als Grundlage des Tarifrechts nennen", "2a drei weitere Ordnungsmerkmale mit Artikel nennen", "2b erläutern, warum staatliche Eingriffe in der Sozialen Marktwirtschaft grundlegend sind"],
+   groups: ["2a", "2b"],
+   ex: [
+    { t: "mc", g: "2a", q: "Welcher Artikel ist die gesetzliche Grundlage für das Tarifrecht?", o: ["Art. 9 Abs. 3 GG (Koalitionsfreiheit)", "Art. 12 GG", "Art. 14 GG", "Art. 20 GG"], a: 0, s: "Koalitionsfreiheit = Recht, Gewerkschaften und Arbeitgeberverbände zu bilden. Daraus folgt die Tarifautonomie." },
+    { t: "mc", g: "2a", q: "Berufsfreiheit steht in …", o: ["Art. 12 GG", "Art. 2 GG", "Art. 3 GG", "Art. 15 GG"], a: 0, s: "Freie Wahl von Beruf, Arbeitsplatz und Ausbildungsstätte." },
+    { t: "mc", g: "2a", q: "Vertrags-, Gewerbe- und Konsumfreiheit folgen aus …", o: ["Art. 2 Abs. 1 GG (freie Entfaltung der Persönlichkeit)", "Art. 9 GG", "Art. 20a GG", "Art. 28 GG"], a: 0, s: "Allgemeine Handlungsfreiheit." },
+    { t: "mc", g: "2a", q: "Eigentum und Erbrecht mit Sozialbindung stehen in …", o: ["Art. 14 GG", "Art. 12 GG", "Art. 3 GG", "Art. 9 GG"], a: 0, s: "Eigentum verpflichtet. Art. 15 erlaubt die Vergesellschaftung." },
+    { t: "rev", g: "2a", q: "2a) Arbeiten Sie aus dem Gesetzesauszug (Anlage 1) die gesetzliche Grundlage für das Tarifrecht sowie die gesetzliche Grundlage für drei weitere Ordnungsmerkmale der Sozialen Marktwirtschaft heraus, indem Sie jeweils den entsprechenden Artikel des Grundgesetzes angeben. (2 P)", s: S2a },
+    { t: "mc", g: "2b", q: "Warum sind staatliche Eingriffe in der Sozialen Marktwirtschaft grundlegend?", o: ["Ohne sie würde der Wettbewerb durch Kartelle ausgeschaltet und es gäbe keinen sozialen Ausgleich für Schwache", "Weil der Staat alle Preise festlegen soll", "Weil Märkte grundsätzlich nicht funktionieren", "Weil Unternehmen sonst keine Steuern zahlen"], a: 0, s: "Der Staat setzt den Rahmen: Wettbewerb sichern, sozialer Ausgleich, Schutz von Arbeitnehmern und Verbrauchern." },
+    { t: "rev", g: "2b", q: "2b) Kritiker der Sozialen Marktwirtschaft bemängeln häufig das Ausmaß der staatlichen Eingriffe. Erläutern Sie, weshalb staatliche Eingriffe in der Sozialen Marktwirtschaft von grundlegender Bedeutung sind. (2 P)", s: S2b }
+   ] }
+];
+
+export const WLA_LESSONS: Record<number, Lesson[]> = {
+ 1: [
+  { t: "Die Aufgabe", h: "<p>" + A1 + "</p>" + LK("So steht es in der Arbeit. Alle Teilaufgaben beziehen sich auf diese Situation, also in den Antworten die Rüstungsindustrie, die Metallbranche und die Transportflugzeuge erwähnen.") },
+  { t: "1a Tarifvertrag und Arbeitsvertrag (2 P)", h: "<p>" + S1a + "</p>" },
+  { t: "1b Vorteile (2 P)", h: "<p>" + S1b + "</p>" },
+  { t: "1c a Argumente (2 P)", h: "<p>" + S1ca + "</p>" },
+  { t: "1c b Diagramm (3 P)", h: "<p>" + S1cb + "</p>" },
+  { t: "1c c Kompromiss (2 P)", h: "<p>" + S1cc + "</p>" }
+ ],
+ 2: [
+  { t: "Die Aufgabe", h: "<p>" + A2 + "</p>" },
+  { t: "2a Grundgesetz (2 P)", h: "<p>" + S2a + "</p>" + TAB(["Ordnungsmerkmal", "Artikel"], [["Tarifautonomie (Koalitionsfreiheit)", "Art. 9 Abs. 3"], ["Vertrags-, Gewerbe-, Konsumfreiheit", "Art. 2 Abs. 1"], ["Berufsfreiheit", "Art. 12"], ["Eigentum, Sozialbindung", "Art. 14"], ["Vergesellschaftung", "Art. 15"], ["Gleichheit", "Art. 3"], ["Sozialstaat", "Art. 20"]]) },
+  { t: "2b Staatliche Eingriffe (2 P)", h: "<p>" + S2b + "</p>" }
+ ]
+};
+
+export const WLA_REVIEW: Record<number, Review> = {
+ 1: { points: ["Tarifvertrag kollektiv, Arbeitsvertrag individuell, Arbeitsvertrag darf nur besser sein.", "Lohnerhöhung: Kosten ↑, A nach links, p ↑, x ↓.", "Kompromiss: Einmalzahlung, Stufen, Beschäftigungsgarantie."], q: [
+  { t: "mc", q: "Lohnerhöhung bei Flugzeugherstellern: Kurve?", o: ["A nach links", "N nach rechts", "A nach rechts"], a: 0, s: "Höhere Kosten." },
+  { t: "mc", q: "Vorteil für Arbeitgeber?", o: ["Friedenspflicht, Planungssicherheit", "Höherer Lohn", "Weniger Steuern"], a: 0, s: "Keine Streiks während der Laufzeit." },
+  { t: "mc", q: "Guter Kompromissvorschlag?", o: ["Einmalzahlung", "Aussperrung", "Kündigung"], a: 0, s: "Keine dauerhafte Kostensteigerung." }
+ ] },
+ 2: { points: ["Tarifrecht: Art. 9 Abs. 3 GG.", "Weitere: Art. 2, 12, 14 (auch 3, 15, 20).", "Staat setzt den Rahmen: Wettbewerb sichern, sozialer Ausgleich."], q: [
+  { t: "mc", q: "Tarifrecht steht in …", o: ["Art. 9 Abs. 3 GG", "Art. 12 GG", "Art. 2 GG"], a: 0, s: "Koalitionsfreiheit." },
+  { t: "mc", q: "Art. 14 GG regelt …", o: ["Eigentum", "Beruf", "Gleichheit"], a: 0, s: "Mit Sozialbindung." },
+  { t: "mc", q: "Ohne Staat drohen …", o: ["Kartelle und fehlender sozialer Ausgleich", "zu viel Wettbewerb", "zu niedrige Preise"], a: 0, s: "Darum ist der Rahmen nötig." }
+ ] }
+};
+
+export const WLA_TIPS: Record<string, string> = {
+ "1.0": "Kollektiv oder einzeln?", "1.1": "Mindestbedingungen.", "1.2": "Wer, für wen, Verhältnis zueinander.", "1.3": "Friedenspflicht.", "1.4": "Je ein Vorteil.", "1.5": "Gewinne durch Staatsaufträge.", "1.6": "Aufträge nicht dauerhaft.", "1.7": "Zwei pro Seite.", "1.8": "Löhne sind Kosten.", "1.9": "A nach links.", "1.10": "Diagramm plus Text.", "1.11": "Einmal statt dauerhaft.", "1.12": "Zwei Vorschläge mit Begründung.",
+ "2.0": "Koalitionsfreiheit.", "2.1": "Beruf.", "2.2": "Handlungsfreiheit.", "2.3": "Eigentum verpflichtet.", "2.4": "9, 2, 12, 14.", "2.5": "Was passiert ohne Staat?", "2.6": "Problem des freien Markts, dann Aufgabe des Staates."
+};
+
+export const WLA_REVIEW_TIPS: Record<string, string> = {
+ "1.0": "Kosten", "1.1": "Frieden", "1.2": "einmal",
+ "2.0": "Koalition", "2.1": "Eigentum", "2.2": "Rahmen"
+};
+
+export const WLA_EXAM: ExamTask[] = [
+ { n: 1, title: "Aufgabe 1", p: 11, q: A1 + "<br>a) Erklären Sie den Unterschied zwischen einem Tarifvertrag und einem individuellen Arbeitsvertrag. (2)<br>b) Nennen Sie jeweils einen Vorteil eines Tarifvertrags für die Arbeitnehmer und für die Arbeitgeber. (2)<br>c) Die Erhöhung der Staatsausgaben für die Rüstungsindustrie könnte dazu führen, dass die Gewerkschaften eine Lohnerhöhung fordern werden.<br>&nbsp;&nbsp;a. Nennen Sie jeweils zwei Argumente, die aus Sicht der Gewerkschaften für eine Lohnerhöhung sprechen und aus Sicht der Arbeitgeberverbände dagegen. (2)<br>&nbsp;&nbsp;b. Erläutern Sie mit Hilfe eines Preis-Mengen-Diagramms die Auswirkung einer solchen Lohnerhöhung auf dem Markt für Transportflugzeuge. (3)<br>&nbsp;&nbsp;c. Nehmen Sie an, dass die Arbeitgeberverbände nicht bereit sind, der geforderten Lohnerhöhung der Gewerkschaften nachzukommen. Entwickeln Sie selbstständig zwei alternative Vorschläge, welche die Arbeitgeberverbände den Gewerkschaften unterbreiten können, um einen Kompromiss zu finden. (2)", s: "<b>a)</b> " + S1a + "<br><br><b>b)</b> " + S1b + "<br><br><b>c a.</b> " + S1ca + "<br><br><b>c b.</b> " + S1cb + "<br><br><b>c c.</b> " + S1cc },
+ { n: 2, title: "Aufgabe 2", p: 4, q: A2 + "<br>a) Arbeiten Sie aus dem Gesetzesauszug (siehe Anlage 1) die gesetzliche Grundlage für das Tarifrecht sowie die gesetzliche Grundlage für drei weitere Ordnungsmerkmale der Sozialen Marktwirtschaft heraus, indem Sie jeweils den entsprechenden Artikel des Grundgesetzes angeben. (2)<br>b) Kritiker der Sozialen Marktwirtschaft bemängeln häufig das Ausmaß der staatlichen Eingriffe. Erläutern Sie, weshalb staatliche Eingriffe in der Sozialen Marktwirtschaft von grundlegender Bedeutung sind. (2)", s: "<b>a)</b> " + S2a + "<br><br><b>b)</b> " + S2b }
+];
+
+export const WLA_EXAM_TIPS: Record<string, string> = {
+ 1: "c b: Löhne = Kosten der Anbieter, A nach links.",
+ 2: "a: Art. 9 Abs. 3 plus drei. b: Problem ohne Staat, dann Rahmen."
+};
+
+export const WLA_META: CourseMeta = {
+ ...WL_META,
+ word: "Aufgabe",
+ unitsLabel: "Aufgaben",
+ eyebrow: "Wirtschaftslehre · Gleiche Arbeit",
+ topic: "in der WL-Arbeit.",
+ intro: "Nur die Aufgaben aus der Klassenarbeit, genau so wie sie auf dem Blatt stehen: Aufgabe 1 (Tarifvertrag, Lohnerhöhung in der Rüstungsindustrie, 11 Punkte) und Aufgabe 2 (Grundgesetz und Staatseingriffe, 4 Punkte). Zu jeder Teilaufgabe gibt es eine Musterlösung zum Auswendiglernen. Die Arbeit hat 25 Punkte, auf dem Foto sind nur 15 zu sehen.",
+ how: "Erst die Musterlösung einer Teilaufgabe lesen, dann die Übungen dazu, zum Schluss die Teilaufgabe frei auf Papier schreiben und vergleichen. Die Probeklausur ist exakt die Arbeit.",
+ navExam: "Die Arbeit, " + WLA_EXAM.reduce((a, t) => a + t.p, 0) + " von 25 Punkten",
+ examMins: 30,
+ examEyebrow: "Genau die Arbeit",
+ examLede: "Wörtlich die Aufgaben vom Blatt. Auf Papier schreiben, erst danach die Musterlösung aufklappen. Die restlichen 10 Punkte stehen vermutlich auf der Rückseite, die kennen wir nicht.",
+ formulasLede: "Das allgemeine Merkblatt zu BPE 6 und 7. Für die Arbeit reichen Tarifrecht, Preis-Mengen-Diagramm und die GG-Artikel."
 };

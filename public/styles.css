@@ -619,6 +619,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .subj { flex: none; width: 370px; grid-template-columns: repeat(4, 1fr); }
 .subj .sh { display: none; }
 .goal-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.goal-pick.g3 { grid-template-columns: repeat(3, 1fr); }
 .goal-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 0; border-radius: 14px; padding: 14px 16px; background: var(--fill); color: var(--ink); cursor: pointer; font: inherit; transition: background-color 200ms ease, transform 160ms var(--spring); }
 .goal-opt b { font-size: 17px; }
 .goal-opt small { color: var(--muted); font-size: 14px; line-height: 1.4; }
@@ -632,7 +633,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
   .subj button { padding: 6px 2px; font-size: 13.5px; }
   .subj .lg { display: none; }
   .subj .sh { display: inline; }
-  .goal-pick { grid-template-columns: 1fr; }
+  .goal-pick, .goal-pick.g3 { grid-template-columns: 1fr; }
 }
 .cv { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.15; font-size: 0.92em; padding: 1px 6px; margin: 1px 2px; border-left: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 7px; font-variant-numeric: tabular-nums; }
 .opt .cv { font-size: 0.85em; }

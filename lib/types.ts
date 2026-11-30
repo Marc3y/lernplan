@@ -20,6 +20,8 @@ export interface Progress {
   mat?: SubjectProgress;
   wl?: SubjectProgress;
   wla?: SubjectProgress;
+  it?: SubjectProgress;
+  itr?: SubjectProgress;
 }
 
 export type View = HTMLElement & { _render?: () => void; _renderPartner?: () => void };

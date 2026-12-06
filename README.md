@@ -1,6 +1,6 @@
 # lernplan
 
-Lernseite für unsere Physikklausur über Schwingungen (Kapitel 13). Läuft auf https://physik.marcey.net
+Lernseite für unsere Physikklausur über Schwingungen (Kapitel 13). Läuft auf https://lernplan.marcey.net
 
 Drin sind ein Plan für 10 Lerntage mit Übungen, Erklärungen und Videos, eine Probeklausur, die Formeln, ein Fehlerheft, ein Taschenrechner und ein KI-Tutor über Gemini. Man kann sich einloggen und sieht dann auch, wie weit die anderen sind.
 

@@ -62,15 +62,18 @@ export default function Shell() {
       </div>
       <div className="drawer" id="drawer" role="dialog" aria-label="KI-Tutor" aria-hidden="true">
         <header>
+          <span className="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
           <h3>KI-Tutor<span className="ctx" id="aiCtx">Schwingungen · Kapitel 13</span></h3>
+          <button className="hb sz" id="aiSize" type="button" title="Größer" aria-label="Fenster vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><path className="up" d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/><path className="dn" d="M20 10h-6V4M4 14h6v6M14 10l6.5-6.5M10 14l-6.5 6.5"/></svg></button>
           <button className="hb" id="aiCalcBtn" type="button" title="Taschenrechner daneben öffnen" aria-label="Taschenrechner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3.2"/><path d="M8.5 7.2h7M8.6 11.6h.01M12 11.6h.01M15.4 11.6h.01M8.6 15h.01M12 15h.01M15.4 15h.01M8.6 18.4h.01M12 18.4h.01M15.4 18.4h.01"/></svg></button>
           <button className="btn ghost" id="aiClear" type="button">Neu</button>
           <button className="x" id="aiClose" type="button" aria-label="Schließen">×</button>
         </header>
+        <div className="ai-focus" id="aiFocus" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3M17 12h3M12 4v3M12 17v3"/><circle cx="12" cy="12" r="5"/></svg><small>Bezug:</small><span></span><button type="button" id="aiFocusX" aria-label="Bezug entfernen" title="Bezug entfernen">×</button></div>
         <div className="msgs" id="msgs"></div>
         <form className="composer" id="composer">
           <textarea id="aiInput" rows={1} placeholder="Frag alles zu Schwingungen …"></textarea>
-          <button className="cta" id="aiSend" type="submit">Senden</button>
+          <button className="send" id="aiSend" type="submit" aria-label="Senden" title="Senden"><svg className="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg><svg className="halt" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
         </form>
       </div>
     </>

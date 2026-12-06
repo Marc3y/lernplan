@@ -10,7 +10,7 @@ import { IT_DAYS, IT_LESSONS, IT_REVIEW, IT_TIPS, IT_REVIEW_TIPS, IT_EXAM, IT_EX
 import { SPI_DAYS, SPI_LESSONS, SPI_REVIEW, SPI_TIPS, SPI_REVIEW_TIPS, SPI_EXAM, SPI_EXAM_TIPS, SPI_META, SPIR_DAYS, SPIR_LESSONS, SPIR_REVIEW, SPIR_TIPS, SPIR_REVIEW_TIPS, SPIR_EXAM, SPIR_EXAM_TIPS, SPIR_META } from "./data/spi";
 import { GGK_DAYS, GGK_LESSONS, GGK_REVIEW, GGK_TIPS, GGK_REVIEW_TIPS, GGK_EXAM, GGK_EXAM_TIPS, GGK_META } from "./data/ggk";
 import { WL_DAYS, WL_LESSONS, WL_REVIEW, WL_TIPS, WL_REVIEW_TIPS, WL_EXAM, WL_EXAM_TIPS, WL_META, WLA_DAYS, WLA_LESSONS, WLA_REVIEW, WLA_TIPS, WLA_REVIEW_TIPS, WLA_EXAM, WLA_EXAM_TIPS, WLA_META } from "./data/wirtschaft";
-import type { Progress, SubjectProgress, View, Unit, Solver, PersonRow, Day, ExamTask, Review, Lesson, CourseMeta } from "./types";
+import type { AiExercise, Progress, SubjectProgress, View, Unit, Solver, PersonRow, Day, ExamTask, Review, Lesson, CourseMeta } from "./types";
 
 const ON_CLAUDE = !!(window.claude && window.claude.use);
 const SERVER = !ON_CLAUDE && /^https?:$/.test(location.protocol);
@@ -525,6 +525,7 @@ function viewDay(d) {
         if (li >= 0) { const lb = el("button", "les-btn", "Erklärung"); lb.type = "button"; lb.addEventListener("click", () => openLesson(d, li)); h.appendChild(lb); }
         box.appendChild(h); }
       const list = el("div", "exs"); g.items.forEach(i => list.appendChild(exCard(d, d.ex[i], i))); box.appendChild(list);
+      box.appendChild(aiExSection(d, g));
       se.appendChild(box);
     });
     v.appendChild(se);
@@ -562,6 +563,11 @@ function viewLessons(d) {
     const det = el("details", "lesson"); det.id = "les" + d.n + "_" + i;
     det.innerHTML = '<summary><span></span><i aria-hidden="true"></i></summary><div class="lesson-body">' + l.h + '</div>';
     det.querySelector("summary span").textContent = l.t;
+    const lfocus = () => setFocus("lesson", "Erklärung · " + l.t, "Erklärung „" + l.t + "“ (" + W() + " " + d.n + ", " + d.title + "):\n" + cut(plain(l.h), 4000));
+    det.addEventListener("toggle", () => { if (det.open) lfocus(); });
+    const ask = el("button", "les-ai", SPARK + "<span>Nicht verstanden? KI fragen</span>"); ask.type = "button";
+    ask.addEventListener("click", () => { lfocus(); openAI(undefined, ["Erklär mir „" + l.t + "“ nochmal einfacher, Schritt für Schritt.", "Gib mir ein konkretes Beispiel zu „" + l.t + "“.", "Frag mich zu „" + l.t + "“ ab, eine Frage nach der anderen."]); });
+    det.querySelector(".lesson-body").appendChild(ask);
     box.appendChild(det);
   });
   sec.appendChild(box);
@@ -641,23 +647,137 @@ function refreshExCounts() {
     node.textContent = ok + "/" + g.items.length; node.classList.toggle("full", ok === g.items.length);
   });
 }
-function exCard(d, e, i) {
-  const k = d.n + "." + i, c = el("div", "ex" + (mine().x[k] === "ok" ? " ok" : "")); c.dataset.pk = "x:" + k; c.id = "ex" + d.n + "_" + i;
-  const plainQ = e.q.replace(/<[^>]+>/g, "");
-  c.innerHTML = '<div class="q"><span class="n">' + exNo(d, i) + '</span><div class="qt">' + e.q + '</div></div>';
-  const tip = tipControl(TIPS[k]); c.querySelector(".q").appendChild(tip.btn); c.appendChild(tip.box);
+function plain(h) {
+  return String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|li|tr|h\d|div|table|ul|ol)>/gi, "\n").replace(/<\/t[dh]>/gi, " | ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/ *\n\s*/g, "\n").trim();
+}
+function cut(s: string, n: number) { return s.length > n ? s.slice(0, n) + " …" : s; }
+const ABC = "ABCDEF";
+function exText(e) {
+  let t = "Aufgabe: " + plain(e.q);
+  if (e.t === "mc" && e.o) t += "\nAntwortmöglichkeiten: " + e.o.map((o, j) => ABC[j] + ") " + plain(o)).join("  ") + "\nRichtige Antwort: " + ABC[e.a];
+  if (e.t === "num") t += "\nRichtiges Ergebnis: " + e.a + (e.u ? " " + plain(e.u) : "");
+  if (e.s) t += "\nMusterlösung: " + plain(e.s);
+  return t;
+}
+function lessonFor(d: Day, g?: string) { return g ? (LESSONS[d.n] || []).find(l => l.g === g) : null; }
+function lessonCtx(d: Day, g?: string) { const l = lessonFor(d, g); return l ? "\n\nDazugehörige Erklärung auf der Seite („" + l.t + "“):\n" + cut(plain(l.h), 2500) : ""; }
+let aiFocus: { view: string; subj: string; label: string; text: string } = null;
+function setFocus(kind: string, label: string, text: string) {
+  aiFocus = { view: cur, subj: SUBJ, label, text };
+  renderFocus();
+}
+function renderFocus() {
+  const box = document.getElementById("aiFocus"); if (!box) return;
+  const f = aiFocus && aiFocus.view === cur && aiFocus.subj === SUBJ ? aiFocus : null;
+  box.hidden = !f;
+  if (f) box.querySelector("span").textContent = f.label;
+}
+function aiContext() {
+  const parts = [];
+  parts.push("Fach: " + (SUBJ === "phys" ? "Physik, Schwingungen (Kapitel 13)" : MT().brand) + ". Geöffnete Seite: " + document.getElementById("aiCtx").textContent + ".");
+  const d = cur && cur.startsWith("tag") ? DAYS[+cur.slice(3) - 1] : null;
+  const f = aiFocus && aiFocus.view === cur && aiFocus.subj === SUBJ ? aiFocus : null;
+  if (d) {
+    let tot = 0, ok = 0, next = -1;
+    exGroups(d).forEach(g => g.items.forEach(i => { tot++; if (mine().x[d.n + "." + i] === "ok") ok++; else if (next < 0) next = i; }));
+    parts.push("Fortschritt in diesem Teil: " + ok + " von " + tot + " Übungen gelöst" + (next >= 0 ? ", die erste offene ist Aufgabe " + exNo(d, next) : ", alle gelöst") + ".");
+    if (!f && next >= 0) { const e = d.ex[next]; parts.push("Als Nächstes dran wäre Aufgabe " + exNo(d, next) + (e.g ? " (Thema „" + e.g + "“)" : "") + ":\n" + exText(e) + lessonCtx(d, e.g)); }
+  }
+  if (f) parts.push("Woran er zuletzt gearbeitet hat (" + f.label + "):\n" + f.text);
+  return "KONTEXT VON DER LERNSEITE (nur zur Orientierung):\n" + cut(parts.join("\n\n"), 7000) +
+    "\n\nWichtig zum Kontext: Er zeigt nur, wo der Schüler gerade auf der Seite ist. Seine Frage kann sich auch auf etwas ganz anderes beziehen. Nutze den Kontext nur, wenn die Frage erkennbar dazu passt, und erwähne ihn sonst nicht. Verrate eine Musterlösung nicht von dir aus, gib zuerst Tipps, außer er will ausdrücklich die Lösung." +
+    "\n\nFormatierung: Antworte übersichtlich mit kurzen Absätzen, Aufzählungen und Zwischenüberschriften (###) wo es hilft. Schlüsselbegriffe **fett**. Keine langen Textwände. Wenn die Regeln oben nichts anderes sagen, Formeln in $...$.";
+}
+function aiStore(): Record<string, AiExercise[]> { const m = mine(); if (!m.ai) m.ai = {}; return m.ai; }
+function cleanHtml(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)(b|i|sub|sup|br)\s*\/?&gt;/gi, "<$1$2>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").slice(0, 3000);
+}
+function parseAiEx(text: string): AiExercise {
+  let t = String(text || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b <= a) return null;
+  let j; try { j = JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+  if (!j || !["mc", "num", "rev"].includes(j.t) || !j.q || !j.s) return null;
+  const ex: AiExercise = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: j.t, q: cleanHtml(j.q), s: cleanHtml(j.s), ts: Date.now() };
+  if (j.tip) ex.tip = cleanHtml(j.tip);
+  if (j.t === "mc") {
+    if (!Array.isArray(j.o) || j.o.length < 2 || j.o.length > 6) return null;
+    const ai = Number(j.a); if (!Number.isInteger(ai) || ai < 0 || ai >= j.o.length) return null;
+    ex.o = j.o.map(cleanHtml); ex.a = ai;
+  } else if (j.t === "num") {
+    const v = typeof j.a === "number" ? j.a : parseNum(String(j.a)); if (!isFinite(v)) return null;
+    ex.a = v; if (j.u) ex.u = cleanHtml(j.u);
+  }
+  return ex;
+}
+function aiExPrompt(d: Day, g: { name: string; items: number[] }, have: AiExercise[]) {
+  const pool = g.items.map(i => d.ex[i]).concat(have);
+  const types = pool.map(e => e.t).filter(t => t === "mc" || t === "num" || t === "rev");
+  const want = types.length ? types[Math.floor(Math.random() * types.length)] : "mc";
+  const l = lessonFor(d, g.name);
+  return "Du erstellst eine neue Übungsaufgabe für einen Oberstufenschüler in Deutschland.\n" +
+    "Fach: " + (SUBJ === "phys" ? "Physik, Schwingungen" : MT().brand) + ". Teil: " + W() + " " + d.n + " „" + d.title + "“" + (g.name ? ". Thema: „" + g.name + "“" : "") + ".\n\n" +
+    (l ? "Erklärung zu diesem Thema auf der Lernseite:\n" + cut(plain(l.h), 4000) + "\n\n" : "") +
+    "Bisherige Aufgaben zu diesem Thema (nicht wiederholen, aber gleiches Niveau und gleicher Stil):\n" + pool.map((e, n) => (n + 1) + ". [" + e.t + "] " + cut(exText(e).replace(/\n/g, " · "), 600)).join("\n") + "\n\n" +
+    "Erstelle genau EINE neue Aufgabe vom Typ \"" + want + "\". Sie soll etwas anderes abfragen als die bisherigen, auf demselben Niveau, nur mit Wissen aus der Erklärung und den bisherigen Aufgaben. Achte darauf, dass die Lösung sicher stimmt.\n" +
+    "Typen:\n- \"mc\": Multiple Choice mit genau 4 Antworten in \"o\" und dem Index der richtigen (0 bis 3) in \"a\". Falsche Antworten sollen plausibel sein.\n- \"num\": Rechenaufgabe, das Ergebnis als Zahl in \"a\" (Punkt als Dezimaltrenner), Einheit in \"u\".\n- \"rev\": Schreibaufgabe, die der Schüler selbst prüft. Ausführliche Musterlösung in \"s\".\n" +
+    "Antworte NUR mit JSON, ohne Text davor oder danach:\n{\"t\":\"" + want + "\",\"q\":\"Aufgabentext\",\"o\":[\"…\",\"…\",\"…\",\"…\"],\"a\":0,\"u\":\"\",\"s\":\"Lösung mit kurzer Begründung\",\"tip\":\"kurzer Tipp, der die Lösung nicht verrät\"}\n" +
+    "Erlaubtes HTML in den Texten: <b>, <i>, <sub>, <sup>, <br>. Kein Markdown, kein LaTeX.";
+}
+function aiExSection(d: Day, g: { name: string; items: number[] }) {
+  const key = d.n + "|" + g.name;
+  const wrap = el("div", "ai-ex-wrap");
+  const list = el("div", "exs ai-exs");
+  const add = (e: AiExercise) => list.appendChild(exCard(d, e, -1, { key, list: aiStore()[key], onRemove: () => {} }));
+  (mine().ai && mine().ai[key] || []).forEach(add);
+  const btn = el("button", "ai-more", SPARK + "<span>Weitere Aufgabe mit KI</span>"); btn.type = "button";
+  btn.title = "Die KI erstellt eine neue Aufgabe zu diesem Thema. Sie wird nur in deinem Konto gespeichert.";
+  btn.addEventListener("click", async () => {
+    if (sample === null) { toast("Die KI ist gerade nicht verfügbar.", true); return; }
+    if (!who) { toast("Melde dich an, damit die Aufgabe in deinem Konto gespeichert wird.", true); return; }
+    const have = aiStore()[key] || [];
+    if (have.length >= 15) { toast("Zu diesem Thema hast du schon 15 KI-Aufgaben. Entferne alte, um neue zu erstellen.", true); return; }
+    btn.disabled = true; btn.classList.add("busy"); btn.querySelector("span").textContent = "KI erstellt eine Aufgabe …";
+    try {
+      let ex: AiExercise = null;
+      for (let t = 0; t < 2 && !ex; t++) { const { text } = await sample([{ role: "user", content: aiExPrompt(d, g, have) }], { cache: false }); ex = parseAiEx(text); }
+      if (!ex) throw new Error("parse");
+      ex.g = g.name;
+      const store = aiStore(); if (!store[key]) store[key] = []; store[key].push(ex); save();
+      const card = exCard(d, ex, -1, { key, list: store[key], onRemove: () => {} }); card.classList.add("ai-new"); list.appendChild(card);
+      card.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+    } catch (e) {
+      toast(e && e.code && ERR[e.code] ? ERR[e.code] : "Die KI konnte gerade keine Aufgabe erstellen. Versuch es nochmal.", true);
+    } finally { btn.disabled = false; btn.classList.remove("busy"); btn.querySelector("span").textContent = "Weitere Aufgabe mit KI"; }
+  });
+  wrap.appendChild(list); wrap.appendChild(btn);
+  return wrap;
+}
+const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+function exCard(d, e, i, ai?: { key: string; list: AiExercise[]; onRemove: () => void }) {
+  const k = ai ? "ai:" + e.id : d.n + "." + i;
+  const get = (): string => ai ? e.st : mine().x[k];
+  const set = (v: string) => { if (ai) e.st = v; else mine().x[k] = v; };
+  const c = el("div", "ex" + (get() === "ok" ? " ok" : "") + (ai ? " ex-ai" : "")); c.id = ai ? "exa" + e.id : "ex" + d.n + "_" + i;
+  if (!ai) c.dataset.pk = "x:" + k;
+  const plainQ = plain(e.q), no = ai ? "KI" : exNo(d, i);
+  c.innerHTML = '<div class="q">' + (ai ? '<span class="n ai-n" title="Diese Aufgabe hat die KI für dich erstellt">' + SPARK + 'KI</span>' : '<span class="n">' + no + '</span>') + '<div class="qt">' + e.q + '</div></div>';
+  const tipText = ai ? e.tip : TIPS[k];
+  if (tipText) { const tip = tipControl(tipText); c.querySelector(".q").appendChild(tip.btn); c.appendChild(tip.box); }
+  const focusMe = () => setFocus("ex", (ai ? "KI-Aufgabe" : "Aufgabe " + no) + (e.g ? " · " + e.g : ""), exText(e) + lessonCtx(d, e.g));
+  c.addEventListener("pointerdown", focusMe); c.addEventListener("focusin", focusMe);
   const fb = el("div", "fb"); fb.hidden = true;
   const sol = el("div", "sol"); sol.hidden = true; sol.innerHTML = "<b>Lösung:</b> " + e.s;
   const tools = el("div", "row");
   const showBtn = el("button", "btn ghost", "Lösung zeigen"); showBtn.type = "button";
   const aiBtn = el("button", "btn ghost", "KI fragen"); aiBtn.type = "button";
-  aiBtn.addEventListener("click", () => openAI("Ich hänge bei dieser Aufgabe (" + W() + " " + d.n + ", " + d.title + (e.g ? ", Thema " + e.g : "") + "): " + plainQ + " Gib mir zuerst nur einen Tipp, nicht die ganze Lösung."));
-  showBtn.addEventListener("click", () => { sol.hidden = false; if (mine().x[k] !== "ok") { mine().x[k] = "shown"; save(); } });
-  const mark = (ok) => { if (ok) { mine().x[k] = "ok"; c.classList.add("ok"); } save(); };
+  aiBtn.addEventListener("click", () => { focusMe(); openAI("Ich hänge bei dieser Aufgabe (" + W() + " " + d.n + ", " + d.title + (e.g ? ", Thema " + e.g : "") + "): " + plainQ + " Gib mir zuerst nur einen Tipp, nicht die ganze Lösung."); });
+  showBtn.addEventListener("click", () => { sol.hidden = false; if (get() !== "ok") { set("shown"); save(); } });
+  const mark = (ok) => { if (ok) { set("ok"); c.classList.add("ok"); } save(); };
+  const inId = ai ? "xa" + e.id : "x" + d.n + "_" + i;
 
   if (e.t === "num") {
     const a = el("div", "ans");
-    const inp = el("input"); inp.type = "text"; inp.id = "x" + d.n + "_" + i; inp.inputMode = "decimal"; inp.placeholder = "Ergebnis"; inp.autocomplete = "off";
+    const inp = el("input"); inp.type = "text"; inp.id = inId; inp.inputMode = "decimal"; inp.placeholder = "Ergebnis"; inp.autocomplete = "off";
     const btn = el("button", "cta", "Prüfen"); btn.type = "button";
     a.appendChild(inp); if (e.u) a.appendChild(el("span", "unit", e.u)); a.appendChild(btn);
     let tries = 0;
@@ -666,7 +786,7 @@ function exCard(d, e, i) {
       if (isNaN(val)) { fb.className = "fb info"; fb.textContent = "Gib eine Zahl ein, z. B. 0,45 oder 2,2e-5."; return; }
       const ok = Math.abs(val - e.a) <= Math.max(Math.abs(e.a) * 0.02, 1e-12);
       tries++;
-      if (ok) { fb.className = "fb good"; fb.innerHTML = "Richtig. " + (sol.hidden ? "" : ""); sol.hidden = false; mark(true); }
+      if (ok) { fb.className = "fb good"; fb.textContent = "Richtig."; sol.hidden = false; mark(true); }
       else { fb.className = "fb bad"; fb.textContent = tries >= 2 ? "Noch nicht. Schau dir die Lösung an und rechne danach selbst nochmal." : "Noch nicht. Prüf die Einheiten und ob der Taschenrechner auf RAD steht."; if (tries >= 2) sol.hidden = false; }
     };
     btn.addEventListener("click", check); inp.addEventListener("keydown", ev => { if (ev.key === "Enter") check(); });
@@ -684,12 +804,17 @@ function exCard(d, e, i) {
   } else if (e.t === "rev") {
     const r = el("div", "row");
     const done = el("label", "row"); done.style.gap = "8px"; done.style.cursor = "pointer";
-    done.innerHTML = '<input type="checkbox" class="ck" id="x' + d.n + "_" + i + '"' + (mine().x[k] === "ok" ? " checked" : "") + '><span>Hab ich ohne Hilfe geschafft</span>';
-    done.querySelector("input").addEventListener("change", ev => { if ((ev.target as HTMLInputElement).checked) mark(true); else { mine().x[k] = "shown"; c.classList.remove("ok"); save(); } });
+    done.innerHTML = '<input type="checkbox" class="ck" id="' + inId + '"' + (get() === "ok" ? " checked" : "") + '><span>Hab ich ohne Hilfe geschafft</span>';
+    done.querySelector("input").addEventListener("change", ev => { if ((ev.target as HTMLInputElement).checked) mark(true); else { set("shown"); c.classList.remove("ok"); save(); } });
     r.appendChild(done); c.appendChild(r);
   }
-  if (mine().x[k] === "ok") { const b = el("span", "badge-ok", "✓ gelöst"); c.querySelector(".q").appendChild(b); b.style.marginLeft = "auto"; }
+  if (get() === "ok") { const b = el("span", "badge-ok", "✓ gelöst"); c.querySelector(".q").appendChild(b); b.style.marginLeft = "auto"; }
   tools.appendChild(showBtn); tools.appendChild(aiBtn);
+  if (ai) {
+    const rm = el("button", "btn ghost ai-rm", "Entfernen"); rm.type = "button";
+    rm.addEventListener("click", () => { const at = ai.list.indexOf(e as AiExercise); if (at >= 0) ai.list.splice(at, 1); if (!ai.list.length) delete aiStore()[ai.key]; save(); c.remove(); ai.onRemove(); });
+    tools.appendChild(rm);
+  }
   c.appendChild(fb); c.appendChild(sol); c.appendChild(tools);
   return c;
 }
@@ -705,7 +830,9 @@ function viewExam() {
     const sol = el("div", "sol"); sol.hidden = true; sol.innerHTML = "<b>Lösung</b><br>" + t.s;
     const tip = tipControl(EXAM_TIPS[t.n]); c.querySelector("h3").appendChild(tip.btn); c.querySelector("h3").after(tip.box);
     const r = el("div", "row"); const b = el("button", "btn", "Lösung zeigen"); b.type = "button"; b.addEventListener("click", () => { sol.hidden = !sol.hidden; b.textContent = sol.hidden ? "Lösung zeigen" : "Lösung ausblenden"; });
-    const ai = el("button", "btn ghost", "KI fragen"); ai.type = "button"; ai.addEventListener("click", () => openAI("Probeklausur Aufgabe " + t.n + " (" + t.title + "): " + t.q.replace(/<[^>]+>/g, " ") + " Erklär mir den Lösungsweg Schritt für Schritt."));
+    const tfocus = () => setFocus("exam", "Probeklausur · Aufgabe " + t.n, "Probeklausur Aufgabe " + t.n + " „" + t.title + "“ (" + t.p + " Punkte):\n" + cut(plain(t.q), 2500) + "\nMusterlösung: " + cut(plain(t.s), 2500));
+    c.addEventListener("pointerdown", tfocus); c.addEventListener("focusin", tfocus);
+    const ai = el("button", "btn ghost", "KI fragen"); ai.type = "button"; ai.addEventListener("click", () => { tfocus(); openAI("Probeklausur Aufgabe " + t.n + " (" + t.title + "): " + t.q.replace(/<[^>]+>/g, " ") + " Erklär mir den Lösungsweg Schritt für Schritt."); });
     r.appendChild(b); r.appendChild(ai); c.appendChild(r); c.appendChild(sol);
     c.querySelector("input").addEventListener("input", ev => { const val = (ev.target as HTMLInputElement).value.trim(); if (val === "") delete mine().p[t.n]; else mine().p[t.n] = String(parseNum(val) || 0); save(); });
     v.appendChild(c);
@@ -883,6 +1010,7 @@ function route(target) {
   cur = id;
   const lab = NAV.find(n => n[0] === id);
   document.getElementById("aiCtx").textContent = id.startsWith("tag") ? lab[1] + ": " + DAYS[+id.slice(3) - 1].title : lab[1];
+  renderFocus();
   if (id === "start") startScope(); else cancelAnimationFrame(scopeRAF);
   refreshProgress();
 }
@@ -978,34 +1106,105 @@ async function serverSample(input, opts) {
   return { text, truncated: false };
 }
 const drawer = document.getElementById("drawer"), msgs = document.getElementById("msgs"), input = document.getElementById("aiInput") as HTMLTextAreaElement;
-function mdToHtml(s) {
-  const esc = s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const lines = esc.split("\n"); let out = "", list = null;
-  const inline = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
-  lines.forEach(l => {
-    const ul = l.match(/^\s*[-•*]\s+(.*)/), ol = l.match(/^\s*\d+[.)]\s+(.*)/);
-    if (ul || ol) { const tag = ul ? "ul" : "ol"; if (list !== tag) { if (list) out += "</" + list + ">"; out += "<" + tag + ">"; list = tag; } out += "<li>" + inline((ul || ol)[1]) + "</li>"; return; }
-    if (list) { out += "</" + list + ">"; list = null; }
-    if (l.trim() === "") return;
-    const h = l.match(/^#{1,4}\s+(.*)/); out += "<p>" + (h ? "<b>" + inline(h[1]) + "</b>" : inline(l)) + "</p>";
-  });
-  if (list) out += "</" + list + ">";
+const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", Delta: "Δ", epsilon: "ε", varepsilon: "ε", eta: "η", theta: "θ", varphi: "φ", phi: "φ", Phi: "Φ", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", sigma: "σ", Sigma: "Σ", tau: "τ", omega: "ω", Omega: "Ω", cdot: "·", times: "×", div: "÷", pm: "±", approx: "≈", neq: "≠", ne: "≠", le: "≤", leq: "≤", ge: "≥", geq: "≥", to: "→", rightarrow: "→", Rightarrow: "⇒", Leftrightarrow: "⇔", leftarrow: "←", infty: "∞", circ: "°", degree: "°", sum: "Σ", partial: "∂", cdots: "⋯", ldots: "…", dots: "…", in: "∈", land: "∧", lor: "∨", neg: "¬", oplus: "⊕", quad: " ", qquad: "  " };
+function texToHtml(t) {
+  let s = t;
+  for (let n = 0; n < 4; n++) {
+    s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '<span class="fr"><span>$1</span><span>$2</span></span>')
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√<span class=\"sq\">$1</span>")
+      .replace(/\\(?:text|mathrm|mathbf|operatorname|vec|overline|hat|bar)\s*\{([^{}]*)\}/g, "$1")
+      .replace(/\^\{([^{}]*)\}/g, "<sup>$1</sup>").replace(/_\{([^{}]*)\}/g, "<sub>$1</sub>");
+  }
+  s = s.replace(/\^(-?[\w.]+|[^\s<{])/g, "<sup>$1</sup>").replace(/_([\w]+|[^\s<{])/g, "<sub>$1</sub>")
+    .replace(/\\left|\\right/g, "").replace(/\\([A-Za-z]+)/g, (m, w) => GREEK[w] != null ? GREEK[w] : (/^(sin|cos|tan|ln|log|exp|max|min|lim)$/.test(w) ? w : m))
+    .replace(/\\[,;!: ]/g, " ").replace(/[{}]/g, "");
+  return s;
+}
+function mdInline(t) {
+  const keep = [];
+  t = t.replace(/`([^`]+)`/g, (_, c) => { keep.push("<code>" + c + "</code>"); return "\u0000" + (keep.length - 1) + "\u0000"; })
+    .replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$|\\\((.+?)\\\)/g, (_, a, b, c) => { keep.push('<span class="mth">' + texToHtml(a || b || c) + "</span>"); return "\u0000" + (keep.length - 1) + "\u0000"; });
+  t = t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/__(.+?)__/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\n]+)\*/g, "$1<i>$2</i>");
+  return t.replace(/\u0000(\d+)\u0000/g, (_, n) => keep[+n]);
+}
+function mdToHtml(src) {
+  const esc = String(src).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const lines = esc.split("\n"); let out = "", i = 0;
+  const lists = [];
+  const closeLists = (to = 0) => { while (lists.length > to) out += "</li></" + lists.pop().tag + ">"; };
+  while (i < lines.length) {
+    const l = lines[i];
+    const fence = l.match(/^\s*```(\w*)/);
+    if (fence) { closeLists(); const buf = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]); i++; out += "<pre><code>" + buf.join("\n") + "</code></pre>"; continue; }
+    if (/^\s*\$\$\s*$/.test(l)) { closeLists(); const buf = []; i++; while (i < lines.length && !/^\s*\$\$\s*$/.test(lines[i])) buf.push(lines[i++]); i++; out += '<div class="mth blk">' + texToHtml(buf.join(" ")) + "</div>"; continue; }
+    if (/^\s*\\\[\s*$/.test(l)) { closeLists(); const buf = []; i++; while (i < lines.length && !/^\s*\\\]\s*$/.test(lines[i])) buf.push(lines[i++]); i++; out += '<div class="mth blk">' + texToHtml(buf.join(" ")) + "</div>"; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      closeLists();
+      const row = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => mdInline(c.trim()));
+      let t = "<div class=\"tbl\"><table><thead><tr>" + row(l).map(c => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>"; i += 2;
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) t += "<tr>" + row(lines[i++]).map(c => "<td>" + c + "</td>").join("") + "</tr>";
+      out += t + "</tbody></table></div>"; continue;
+    }
+    const li = l.match(/^(\s*)([-•*+]|\d+[.)])\s+(.*)/);
+    if (li) {
+      const depth = Math.min(Math.floor(li[1].replace(/\t/g, "  ").length / 2), 3), tag = /\d/.test(li[2]) ? "ol" : "ul";
+      while (lists.length > depth + 1) out += "</li></" + lists.pop().tag + ">";
+      if (lists.length === depth + 1 && lists[depth].tag !== tag) { out += "</li></" + lists.pop().tag + ">"; }
+      if (lists.length < depth + 1) { while (lists.length < depth + 1) { out += "<" + tag + ">"; lists.push({ tag }); } out += "<li>"; }
+      else out += "</li><li>";
+      out += mdInline(li[3]); i++; continue;
+    }
+    if (l.trim() === "") { if (lists.length && i + 1 < lines.length && /^\s*([-•*+]|\d+[.)])\s+/.test(lines[i + 1])) { i++; continue; } closeLists(); i++; continue; }
+    if (lists.length && /^\s{2,}\S/.test(l)) { out += "<br>" + mdInline(l.trim()); i++; continue; }
+    closeLists();
+    const h = l.match(/^\s*(#{1,6})\s+(.*)/);
+    if (h) { out += "<h4" + (h[1].length <= 2 ? ' class="big"' : "") + ">" + mdInline(h[2].replace(/#+\s*$/, "")) + "</h4>"; i++; continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { out += "<hr>"; i++; continue; }
+    const q = l.match(/^\s*&gt;\s?(.*)/);
+    if (q) { const buf = [q[1]]; i++; while (i < lines.length && /^\s*&gt;/.test(lines[i])) buf.push(lines[i++].replace(/^\s*&gt;\s?/, "")); out += "<blockquote>" + buf.map(mdInline).join("<br>") + "</blockquote>"; continue; }
+    const para = [l.trim()]; i++;
+    while (i < lines.length && lines[i].trim() !== "" && !/^\s*([-•*+]|\d+[.)])\s+|^\s*#{1,6}\s|^\s*```|^\s*\||^\s*&gt;|^\s*\$\$\s*$/.test(lines[i])) para.push(lines[i++].trim());
+    out += "<p>" + para.map(mdInline).join("<br>") + "</p>";
+  }
+  closeLists();
   return out;
 }
-function addMsg(role, html) { const m = el("div", "msg " + role); m.innerHTML = html; msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m; }
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>';
+function addMsg(role, html) {
+  const m = el("div", "msg " + role);
+  if (role === "a") { m.innerHTML = '<div class="who">' + SPARK + 'KI-Tutor</div><div class="md"></div>'; m.querySelector(".md").innerHTML = html; }
+  else m.innerHTML = html;
+  msgs.appendChild(m); msgs.scrollTop = msgs.scrollHeight; return m;
+}
+const body = (m: Element) => (m.querySelector(".md") || m) as HTMLElement;
+function addCopy(m: Element, text: string) {
+  const b = el("button", "cp", COPY_ICON); b.type = "button"; b.title = "Antwort kopieren"; b.setAttribute("aria-label", "Antwort kopieren");
+  b.addEventListener("click", () => { try { navigator.clipboard.writeText(text).then(() => { b.classList.add("done"); setTimeout(() => b.classList.remove("done"), 1400); }); } catch (e) {} });
+  m.querySelector(".who").appendChild(b);
+}
+function addSugs(list: string[], cls?: string) {
+  const sg = el("div", "sugs" + (cls ? " " + cls : ""));
+  list.forEach(t => { const b = el("button", "sug", t); b.type = "button"; b.addEventListener("click", () => send(t)); sg.appendChild(b); });
+  msgs.appendChild(sg); msgs.scrollTop = msgs.scrollHeight;
+}
 function emptyState() {
   msgs.innerHTML = "";
   if (sample === null) { msgs.appendChild(el("div", "ai-off", aiOffText)); return; }
-  addMsg("a", "<p>Hi" + (who ? " " + who : "") + "! Ich bin dein Tutor für " + (SUBJ !== "phys" ? MT().tutor : "Kapitel 13") + ". Frag mich alles, lass dir etwas einfacher erklären oder lass dich abfragen.</p>");
-  const sg = el("div", "sugs");
-  (SUBJ !== "phys" ? MT().sugs : ["Erklär mir die DGL vom Federpendel, als wäre ich in der 9. Klasse.", "Warum steht in F = −D·s ein Minus?", "Frag mich die Formeln von Tag 4 ab, eine Frage nach der anderen.", "Gib mir eine neue Übungsaufgabe zum Fadenpendel mit Lösung zum Aufklappen."]).forEach(t => { const b = el("button", "sug", t); b.type = "button"; b.addEventListener("click", () => send(t)); sg.appendChild(b); });
-  msgs.appendChild(sg);
+  const hi = el("div", "ai-hello", '<div class="ai-badge">' + SPARK + '</div><h4></h4><p>Frag mich alles, lass dir etwas einfacher erklären oder lass dich abfragen. Ich sehe, an welcher Aufgabe oder Erklärung du gerade bist.</p>');
+  hi.querySelector("h4").textContent = "Hi" + (who ? " " + who : "") + ", ich bin dein Tutor für " + (SUBJ !== "phys" ? MT().tutor : "Kapitel 13") + ".";
+  msgs.appendChild(hi);
+  addSugs(SUBJ !== "phys" ? MT().sugs : ["Erklär mir die DGL vom Federpendel, als wäre ich in der 9. Klasse.", "Warum steht in F = −D·s ein Minus?", "Frag mich die Formeln von Tag 4 ab, eine Frage nach der anderen.", "Gib mir eine neue Übungsaufgabe zum Fadenpendel mit Lösung zum Aufklappen."]);
 }
-function openAI(prefill?: string) {
+function openAI(prefill?: string, quick?: string[]) {
   drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); document.getElementById("fab").classList.add("away");
-  syncPanels();
+  applyGeo(); syncPanels(); renderFocus();
+  input.placeholder = "Frag alles zu " + (SUBJ !== "phys" ? MT().tutor : "Schwingungen") + " …";
   if (!msgs.childElementCount) emptyState();
-  if (prefill) send(prefill); else setTimeout(() => input.focus(), 50);
+  if (prefill) send(prefill);
+  else {
+    if (quick && sample !== null && !busy) { msgs.querySelectorAll(".sugs").forEach(x => x.remove()); addSugs(quick, "quick"); }
+    setTimeout(() => input.focus(), 50);
+  }
 }
 function isOpen() { return drawer.classList.contains("open"); }
 function closeAI() { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); document.getElementById("fab").classList.remove("away"); if (ctl) ctl.abort(); syncPanels(); }
@@ -1020,28 +1219,28 @@ const ERR = { busy: "Die KI ist gerade überlastet. Versuch es gleich nochmal.",
 async function send(text) {
   text = (text || "").trim(); if (!text || busy) return;
   if (sample === null) { emptyState(); return; }
-  const sg = msgs.querySelector(".sugs"); if (sg) sg.remove();
+  msgs.querySelectorAll(".sugs").forEach(x => x.remove());
   addMsg("u", text.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
   turns.push({ role: "user", content: text });
   if (turns.length > 16) turns = turns.slice(-16);
   while (turns.length && turns[0].role !== "user") turns.shift();
   const userBubble = msgs.lastElementChild;
-  const bubble = addMsg("a", "<p style='color:var(--muted)'>Denkt nach …</p>");
-  busy = true; document.getElementById("aiSend").textContent = "Stopp";
+  const bubble = addMsg("a", '<span class="typing"><i></i><i></i><i></i></span>'), md = body(bubble);
+  busy = true; setSendBtn();
   const thisCtl = new AbortController(); ctl = thisCtl;
   let gotText = false, timedOut = false;
-  const slowT = setTimeout(() => { if (!gotText) bubble.innerHTML = "<p style='color:var(--muted)'>Dauert gerade etwas länger, ich versuche es weiter …</p>"; }, 10000);
+  const slowT = setTimeout(() => { if (!gotText) md.innerHTML = '<span class="typing"><i></i><i></i><i></i></span><p class="slow">Dauert gerade etwas länger, ich versuche es weiter …</p>'; }, 10000);
   const stopT = setTimeout(() => { if (!gotText) { timedOut = true; thisCtl.abort(); } }, 60000);
-  const ctxLine = (who ? "Du sprichst mit " + who + ". " : "") + "Er schaut gerade auf: " + document.getElementById("aiCtx").textContent + ".";
+  const ctxLine = (who ? "Du sprichst mit " + who + ".\n\n" : "") + aiContext();
   try {
     const { text: ans } = await sample([{ role: "user", content: (SUBJ !== "phys" ? MT().ai : RULES) + "\n\n" + ctxLine + "\n\nAb jetzt kommt das Gespräch." }].concat(turns), {
-      cache: false, signal: thisCtl.signal, onText: ({ text }) => { gotText = true; bubble.innerHTML = mdToHtml(text); msgs.scrollTop = msgs.scrollHeight; }
+      cache: false, signal: thisCtl.signal, onText: ({ text }) => { gotText = true; const stick = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60; md.innerHTML = mdToHtml(text); if (stick) msgs.scrollTop = msgs.scrollHeight; }
     });
-    bubble.innerHTML = mdToHtml(ans);
+    md.innerHTML = mdToHtml(ans); addCopy(bubble, ans);
     turns.push({ role: "assistant", content: ans });
   } catch (e) {
     turns.pop();
-    if (e && e.text) bubble.innerHTML = mdToHtml(e.text); else bubble.remove();
+    if (e && e.text) md.innerHTML = mdToHtml(e.text); else bubble.remove();
     if (timedOut || !e || e.code !== "cancelled") {
       const box = addMsg("err", "");
       box.textContent = timedOut ? ERR.busy : (ERR[e && e.code] || "Das hat nicht geklappt.");
@@ -1049,7 +1248,7 @@ async function send(text) {
       again.addEventListener("click", () => { if (busy) return; box.remove(); if (userBubble) userBubble.remove(); if (!(e && e.text)) bubble.remove(); send(text); });
       box.appendChild(again);
     }
-  } finally { clearTimeout(slowT); clearTimeout(stopT); busy = false; if (ctl === thisCtl) ctl = null; document.getElementById("aiSend").textContent = "Senden"; }
+  } finally { clearTimeout(slowT); clearTimeout(stopT); busy = false; if (ctl === thisCtl) ctl = null; setSendBtn(); }
 }
 document.getElementById("fab").addEventListener("click", () => openAI());
 document.getElementById("aiClose").addEventListener("click", closeAI);
@@ -1058,6 +1257,59 @@ document.getElementById("composer").addEventListener("submit", ev => { ev.preven
 input.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); (document.getElementById("composer") as HTMLFormElement).requestSubmit(); } });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && isOpen()) closeAI(); });
+function setSendBtn() {
+  const b = document.getElementById("aiSend"); if (!b) return;
+  b.classList.toggle("stop", busy); b.setAttribute("aria-label", busy ? "Antwort stoppen" : "Senden"); b.title = busy ? "Stopp" : "Senden";
+}
+document.getElementById("aiFocusX").addEventListener("click", () => { aiFocus = null; renderFocus(); input.focus(); });
+const GEO_KEY = "schwingungen15.aigeo";
+let geo: { x: number; y: number; w: number; h: number; max?: boolean; prev?: { x: number; y: number; w: number; h: number } | null } = null;
+try { geo = JSON.parse(lsGet(GEO_KEY) || "null"); } catch (e) { geo = null; }
+const desk = () => matchMedia("(min-width: 901px)").matches;
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+function applyGeo() {
+  const st = drawer.style;
+  if (!desk() || !geo) { st.left = st.top = st.width = st.height = st.right = st.bottom = ""; drawer.classList.remove("free"); syncSizeBtn(); return; }
+  const vw = innerWidth, vh = innerHeight, m = 8;
+  const w = clampN(geo.w, 320, vw - 2 * m), h = clampN(geo.h, 320, vh - 2 * m);
+  const x = clampN(geo.x, m, vw - w - m), y = clampN(geo.y, m, vh - h - m);
+  st.left = x + "px"; st.top = y + "px"; st.width = w + "px"; st.height = h + "px"; st.right = "auto"; st.bottom = "auto";
+  drawer.classList.add("free"); syncSizeBtn();
+}
+function saveGeo() { lsSet(GEO_KEY, JSON.stringify(geo)); }
+function syncSizeBtn() { const b = document.getElementById("aiSize"); if (b) { const big = !!(geo && geo.max); b.classList.toggle("on", big); b.title = big ? "Kleiner" : "Größer"; b.setAttribute("aria-label", big ? "Fenster verkleinern" : "Fenster vergrößern"); } }
+function curRect() { const r = drawer.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+document.getElementById("aiSize").addEventListener("click", () => {
+  if (geo && geo.max) geo = geo.prev ? Object.assign({}, geo.prev) : null;
+  else { const vw = innerWidth, vh = innerHeight, w = Math.min(980, vw - 48), h = vh - 48; geo = { x: vw - w - 24, y: 24, w, h, max: true, prev: geo ? { x: geo.x, y: geo.y, w: geo.w, h: geo.h } : null }; }
+  drawer.classList.add("snap"); applyGeo(); saveGeo(); setTimeout(() => drawer.classList.remove("snap"), 320);
+});
+function startPtr(ev: PointerEvent, onMove: (dx: number, dy: number, r0) => void) {
+  if (!desk() || ev.button !== 0) return;
+  ev.preventDefault();
+  const r0 = curRect(), sx = ev.clientX, sy = ev.clientY, tgt = ev.currentTarget as HTMLElement;
+  try { tgt.setPointerCapture(ev.pointerId); } catch (e) {}
+  drawer.classList.add("moving");
+  const mv = (e: PointerEvent) => { onMove(e.clientX - sx, e.clientY - sy, r0); applyGeo(); };
+  const up = () => { drawer.classList.remove("moving"); tgt.removeEventListener("pointermove", mv); tgt.removeEventListener("pointerup", up); tgt.removeEventListener("pointercancel", up); saveGeo(); };
+  tgt.addEventListener("pointermove", mv); tgt.addEventListener("pointerup", up); tgt.addEventListener("pointercancel", up);
+}
+const aiHead = drawer.querySelector("header") as HTMLElement;
+aiHead.addEventListener("pointerdown", ev => { if ((ev.target as Element).closest("button, input, a")) return; startPtr(ev, (dx, dy, r0) => { geo = { x: r0.x + dx, y: r0.y + dy, w: r0.w, h: r0.h }; }); });
+aiHead.addEventListener("dblclick", ev => { if ((ev.target as Element).closest("button")) return; geo = null; drawer.classList.add("snap"); applyGeo(); saveGeo(); setTimeout(() => drawer.classList.remove("snap"), 320); });
+["n", "s", "e", "w", "ne", "nw", "se", "sw"].forEach(dir => {
+  const h = el("div", "rz rz-" + dir); h.setAttribute("aria-hidden", "true");
+  h.addEventListener("pointerdown", ev => startPtr(ev, (dx, dy, r0) => {
+    let { x, y, w, h: hh } = r0;
+    if (dir.includes("e")) w = Math.max(320, r0.w + dx);
+    if (dir.includes("s")) hh = Math.max(320, r0.h + dy);
+    if (dir.includes("w")) { w = Math.max(320, r0.w - dx); x = r0.x + r0.w - w; }
+    if (dir.includes("n")) { hh = Math.max(320, r0.h - dy); y = r0.y + r0.h - hh; }
+    geo = { x, y, w, h: hh };
+  }));
+  drawer.appendChild(h);
+});
+window.addEventListener("resize", () => { if (isOpen()) applyGeo(); });
 
 const CALC_KEY = "schwingungen15.calc";
 const calcPrefs = (() => { try { return Object.assign({ deg: false, hist: [], mode: "rechner", solver: "feder" }, JSON.parse(lsGet(CALC_KEY) || "{}")); } catch (e) { return { deg: false, hist: [], mode: "rechner", solver: "feder" }; } })();
@@ -1366,9 +1618,9 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let prevSnap = clone(S);
 const pendingEv = new Map();
 let notifs = [], unread = 0, es = null;
-const plain = h => String(h).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
-const cut = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
-function blockTitle(d, i) { const m = d.blocks[i][2].match(/<b>(.*?)<\/b>/); return cut(plain(m ? m[1] : d.blocks[i][2]).replace(/[.:]$/, ""), 70); }
+const plainL = h => String(h).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+const cutL = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
+function blockTitle(d, i) { const m = d.blocks[i][2].match(/<b>(.*?)<\/b>/); return cutL(plainL(m ? m[1] : d.blocks[i][2]).replace(/[.:]$/, ""), 70); }
 function examScoreOf(st) { let s = 0; EXAM.forEach(t => { const v = parseFloat(st.p[t.n]); if (!isNaN(v)) s += Math.max(0, Math.min(t.p, v)); }); return s; }
 function diffEvents(a, b, kp = "", tp = "", vp = "") {
   const ev = [], me = who;
@@ -1380,13 +1632,13 @@ function diffEvents(a, b, kp = "", tp = "", vp = "") {
     });
     d.checks.forEach((c, i) => {
       const k = d.n + "." + i, was = !!a.c[k], now = !!b.c[k];
-      if (now && !was) ev.push({ key: kp + "c:" + k, type: "check", text: tp + me + " hat abgehakt: „" + cut(plain(c.replace(/_max/g, "max")), 90) + "“ (" + W() + " " + d.n + ")", view: vp + "tag" + d.n, anchor: "c" + d.n + "_" + i });
+      if (now && !was) ev.push({ key: kp + "c:" + k, type: "check", text: tp + me + " hat abgehakt: „" + cutL(plainL(c.replace(/_max/g, "max")), 90) + "“ (" + W() + " " + d.n + ")", view: vp + "tag" + d.n, anchor: "c" + d.n + "_" + i });
       if (was && !now) ev.push({ key: kp + "c:" + k, remove: true });
     });
     d.ex.forEach((e, i) => {
       if (e.off) return;
       const k = d.n + "." + i, was = a.x[k] === "ok", now = b.x[k] === "ok";
-      if (now && !was) ev.push({ key: kp + "x:" + k, type: "exercise", text: tp + me + " hat Übung " + exNo(d, i) + " gelöst: „" + cut(plain(e.q), 70) + "“", view: vp + "tag" + d.n, anchor: "ex" + d.n + "_" + i });
+      if (now && !was) ev.push({ key: kp + "x:" + k, type: "exercise", text: tp + me + " hat Übung " + exNo(d, i) + " gelöst: „" + cutL(plainL(e.q), 70) + "“", view: vp + "tag" + d.n, anchor: "ex" + d.n + "_" + i });
       if (was && !now) ev.push({ key: kp + "x:" + k, remove: true });
     });
     const pa = dayStats(d, a).pct, pb = dayStats(d, b).pct;
@@ -1408,7 +1660,7 @@ function diffEvents(a, b, kp = "", tp = "", vp = "") {
     ev.push({ key: kp + "exam", type: "examdone", text: tp + me + " hat die Probeklausur fertig korrigiert: " + String(sc).replace(".", ",") + " von 70 Punkten (" + Math.round(sc / 70 * 100) + " %).", view: vp + "klausur", anchor: "examTotal" });
   }
   const known = new Set(a.f.map(f => f.d + "|" + f.t));
-  b.f.forEach(f => { if (!known.has(f.d + "|" + f.t)) ev.push({ key: kp + "f:" + cut(f.d + f.t, 70), type: "fehler", text: tp + me + " hat ins Fehlerheft geschrieben: „" + cut(f.t, 110) + "“", view: vp + "fehler", anchor: "partnerFe" }); });
+  b.f.forEach(f => { if (!known.has(f.d + "|" + f.t)) ev.push({ key: kp + "f:" + cutL(f.d + f.t, 70), type: "fehler", text: tp + me + " hat ins Fehlerheft geschrieben: „" + cutL(f.t, 110) + "“", view: vp + "fehler", anchor: "partnerFe" }); });
   return ev;
 }
 function allEvents(a, b) {

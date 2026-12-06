@@ -6,6 +6,7 @@ export interface SubjectProgress {
   r: Record<string, boolean>;
   f: { d: string; t: string }[];
   mode?: string;
+  ai?: Record<string, AiExercise[]>;
 }
 
 export interface Progress {
@@ -16,6 +17,7 @@ export interface Progress {
   r: Record<string, boolean>;
   f: { d: string; t: string }[];
   ts: number;
+  ai?: Record<string, AiExercise[]>;
   inf?: SubjectProgress;
   mat?: SubjectProgress;
   wl?: SubjectProgress;
@@ -84,6 +86,13 @@ export interface Exercise {
   o?: string[];
   s?: string;
   off?: boolean;
+}
+
+export interface AiExercise extends Exercise {
+  id: string;
+  st?: string;
+  tip?: string;
+  ts?: number;
 }
 
 export interface Day {

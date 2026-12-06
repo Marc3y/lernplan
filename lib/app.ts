@@ -91,7 +91,7 @@ function apiFetch(url, opts) {
   opts = Object.assign({}, opts || {});
   opts.headers = Object.assign({}, opts.headers || {});
   if (auth) opts.headers.Authorization = "Bearer " + auth.token;
-  return fetch(url, opts).then(r => { if (r.status === 401 && auth && !/api\/(login|register|ai)/.test(url)) authLost(); return r; });
+  return fetch(url, opts).then(r => { if (r.status === 401 && auth && !/api\/(login|register|ai|password)/.test(url)) authLost(); return r; });
 }
 const partner = {};
 const PEOPLE_TOP = 5;
@@ -139,7 +139,8 @@ function save() {
 function setSync(on) {
   synced = on;
   const t = document.getElementById("acctSync"), dot = document.getElementById("acctDot");
-  if (t) t.textContent = on ? "Synchronisiert: dein Stand ist auf jedem Gerät da, auf dem du " + (who || "du") + " auswählst." : "Gespeichert auf diesem Gerät.";
+  if (t) t.textContent = SERVER ? (on ? "Synchronisiert mit all deinen Geräten" : "Gerade nur auf diesem Gerät gespeichert") : on ? "Synchronisiert: dein Stand ist auf jedem Gerät da, auf dem du " + (who || "du") + " auswählst." : "Gespeichert auf diesem Gerät.";
+  const sd = document.getElementById("acctSyncDot"); if (sd) sd.classList.toggle("on", on);
   if (dot) dot.classList.toggle("on", on);
 }
 function setWho(p) {
@@ -204,6 +205,7 @@ function renderAccount() {
   av.outerHTML = who ? avatar(who).replace('<span class="av ', '<span id="acctAv" class="av ') : '<span class="av" id="acctAv">?</span>';
   document.getElementById("acctName").textContent = who || "Anmelden";
   const list = document.getElementById("acctList"); list.innerHTML = "";
+  if (SERVER) { renderAccountServer(list); setSync(synced); return; }
   const item = (html, cls, fn) => { const b = el("button", "acct-item " + (cls || "")); b.type = "button"; b.innerHTML = html; b.addEventListener("click", () => { closeMenu(); fn(); }); list.appendChild(b); return b; };
   if (who && !PEOPLE.includes(who)) {
     const pc = personPct(who);
@@ -219,16 +221,75 @@ function renderAccount() {
   }
   setSync(synced);
 }
+let meInfo = { admin: false };
+const AM_IC = {
+  stats: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  gear: "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z",
+  shield: "M12 2.8 4.5 5.6v6.1c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V5.6zM9 12l2.2 2.2L15.5 10",
+  out: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16.5 5.5 12 10 7.5M5.5 12H15",
+};
+const amIcon = (d: string) => '<svg class="am-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+function renderAccountServer(list: HTMLElement) {
+  if (!who) return;
+  const pc = personPct(who) || 0;
+  const head = el("div", "am-head");
+  head.innerHTML = avatar(who, "av-lg") + '<div class="am-id"><b></b><small>' + (meInfo.admin ? '<span class="am-badge">Admin</span>' : "Angemeldet") + '</small></div>';
+  head.querySelector("b").textContent = who;
+  list.appendChild(head);
+  const prog = el("div", "am-prog", '<div class="am-pl"><span></span><b>' + pc + ' %</b></div><div class="am-bar"><i style="width:' + pc + '%"></i></div><p class="am-sync"><span class="sync-dot" id="acctSyncDot"></span><span id="acctSync"></span></p>');
+  prog.querySelector(".am-pl span").textContent = SUBJ_NAME() + " · " + examInfo().label;
+  list.appendChild(prog);
+  const item = (ic: string, label: string, sub: string, fn: () => void, cls?: string) => {
+    const b = el("button", "am-item " + (cls || ""), amIcon(ic) + '<span class="am-t"><b></b><small></small></span>'); b.type = "button"; b.setAttribute("role", "menuitem");
+    b.querySelector("b").textContent = label; b.querySelector("small").textContent = sub;
+    b.addEventListener("click", () => { closeMenu(); fn(); }); list.appendChild(b);
+  };
+  const grp = el("div", "am-grp"); list.appendChild(grp);
+  item(AM_IC.stats, "Statistiken", "Fortschritt über alle Fächer", () => go("statistik"));
+  item(AM_IC.gear, "Einstellungen", "Design, Benachrichtigungen, Konto", () => go("einstellungen"));
+  if (meInfo.admin) item(AM_IC.shield, "Admin-Einstellungen", "Benutzer verwalten", () => go("admin"), "admin");
+  list.appendChild(el("div", "am-sep"));
+  item(AM_IC.out, "Abmelden", "Auf diesem Gerät", logout, "danger");
+}
 function openMenu() { renderAccount(); acctMenu.classList.add("open"); acctMenu.setAttribute("aria-hidden", "false"); acctBtn.setAttribute("aria-expanded", "true"); }
 function closeMenu() { acctMenu.classList.remove("open"); acctMenu.setAttribute("aria-hidden", "true"); acctBtn.setAttribute("aria-expanded", "false"); }
-acctBtn.addEventListener("click", ev => { ev.stopPropagation(); if (!who) { showPicker(); return; } acctMenu.classList.contains("open") ? closeMenu() : openMenu(); });
+acctBtn.addEventListener("click", ev => { ev.stopPropagation(); if (!who) { showPicker(SERVER ? "login" : "start"); return; } acctMenu.classList.contains("open") ? closeMenu() : openMenu(); });
 document.addEventListener("click", ev => { if (acctMenu.classList.contains("open") && !(ev.target as Element).closest(".acct")) closeMenu(); });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape") { closeMenu(); if (!picker.hidden && who) hidePicker(); } });
 
-function hidePicker() { picker.classList.remove("open"); setTimeout(() => { if (!picker.classList.contains("open")) picker.hidden = true; }, 260); }
+let pickWant = false;
+function hidePicker() { pickWant = false; picker.classList.remove("open"); setTimeout(() => { if (!picker.classList.contains("open")) picker.hidden = true; }, 260); }
 let guestMode = "login";
+function showAuth(mode: string, name?: string) {
+  const body = document.getElementById("pickBody"), reg = mode === "register";
+  body.className = "picker-card auth";
+  body.innerHTML = '<button class="x pick-x" type="button" id="pickClose" aria-label="Schließen">×</button>' +
+    '<div class="auth-top"><span class="logo lg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 17.5V9.2M5.5 11.6c0-2 1.4-3.1 3.1-3.1s3.1 1.1 3.1 3.1v5.9M11.7 11.6c0-2 1.4-3.1 3.1-3.1s3.1 1.1 3.1 3.1v5.9"/><circle cx="20.4" cy="17.3" r="1.15"/></svg></span>' +
+    '<h2 id="pickTitle">' + (reg ? "Konto erstellen" : "Anmelden") + '</h2><p>' + (reg ? "Nur Benutzername und Passwort, keine E-Mail nötig." : "Willkommen zurück bei Lernplan TG13/3.") + '</p></div>' +
+    '<form class="auth-form" id="pickForm" novalidate>' +
+    '<label class="fld"><span>Benutzername</span><input type="text" id="pickName" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" required></label>' +
+    '<label class="fld"><span>Passwort</span><input type="password" id="pickPw" autocomplete="' + (reg ? "new-password" : "current-password") + '" required></label>' +
+    (reg ? '<label class="fld"><span>Passwort wiederholen</span><input type="password" id="pickPw2" autocomplete="new-password" required></label><p class="fld-hint">3 bis 20 Zeichen: Buchstaben, Zahlen, Punkt, Minus, Unterstrich. Passwort mindestens 4 Zeichen.</p>' : "") +
+    '<p class="pick-err" id="pickErr" hidden></p><button class="cta" type="submit">' + (reg ? "Registrieren" : "Anmelden") + '</button></form>' +
+    '<p class="auth-switch">' + (reg ? 'Schon ein Konto? <button type="button" id="authSwitch">Anmelden</button>' : 'Noch kein Konto? <button type="button" id="authSwitch">Registrieren</button>') + '</p>';
+  const nm = body.querySelector<HTMLInputElement>("#pickName"); if (name) nm.value = name;
+  body.querySelector("#authSwitch").addEventListener("click", () => showAuth(reg ? "login" : "register", nm.value.trim()));
+  body.querySelector("#pickForm").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const n = nm.value.trim(), pw = body.querySelector<HTMLInputElement>("#pickPw").value;
+    if (!n) return pickError("Gib deinen Benutzernamen ein.");
+    if (reg && pw !== body.querySelector<HTMLInputElement>("#pickPw2").value) return pickError("Die Passwörter sind nicht gleich.");
+    doAuth(reg ? "register" : "login", n, pw);
+  });
+  body.querySelector("#pickClose").addEventListener("click", hidePicker);
+  picker.hidden = false;
+  pickWant = true; requestAnimationFrame(() => { if (pickWant) picker.classList.add("open"); });
+  setTimeout(() => (name ? body.querySelector<HTMLInputElement>("#pickPw") : nm).focus(), 80);
+}
 function showPicker(mode?: string, person?: string) {
+  if (SERVER) { showAuth(mode === "register" ? "register" : "login", person); return; }
   mode = mode || "start";
+  document.getElementById("pickBody").className = "picker-card";
   const body = document.getElementById("pickBody");
   const close = who ? '<button class="x pick-x" type="button" id="pickClose" aria-label="Schließen">×</button>' : "";
   if (mode === "start") {
@@ -274,11 +335,12 @@ function showPicker(mode?: string, person?: string) {
   }
   const c = body.querySelector("#pickClose"); if (c) c.addEventListener("click", hidePicker);
   picker.hidden = false;
-  requestAnimationFrame(() => picker.classList.add("open"));
+  pickWant = true; requestAnimationFrame(() => { if (pickWant) picker.classList.add("open"); });
 }
 function pickError(msg) { const e = document.getElementById("pickErr"); if (!e) return; e.textContent = msg; e.hidden = false; const f = document.getElementById("pickForm"); if (f) { f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); } }
 async function doAuth(kind, name, password) {
   if (!name || !password) return pickError(kind === "register" ? "Benutzername und Passwort eingeben." : "Bitte das Passwort eingeben.");
+  if (SERVER && who && auth && name.toLowerCase() === who.toLowerCase() && kind === "login") { hidePicker(); return; }
   const btn = document.querySelector<HTMLButtonElement>("#pickForm .cta"); if (btn) btn.disabled = true;
   try {
     const r = await fetch("api/" + kind, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, password }) });
@@ -286,6 +348,7 @@ async function doAuth(kind, name, password) {
     if (!r.ok) { pickError(j.error || "Das hat nicht geklappt."); return; }
     if (auth && auth.token !== j.token) apiFetch("api/logout", { method: "POST" }).catch(() => {});
     auth = { name: j.name, token: j.token }; lsSet(AUTH_KEY, JSON.stringify(auth));
+    meInfo.admin = !!j.admin;
     hidePicker();
     setWho(j.name);
     pullState();
@@ -304,14 +367,16 @@ function logout() {
   apiFetch("api/logout", { method: "POST" }).catch(() => {});
   signOutLocal();
   toast("Abgemeldet.");
-  showPicker("start");
+  meInfo.admin = false;
+  if (EXTRA[cur]) go("start");
+  showPicker(SERVER ? "login" : "start");
 }
 let authLostShown = false;
 function authLost() {
   if (authLostShown) return; authLostShown = true;
   signOutLocal();
   toast("Bitte melde dich neu an.", true);
-  showPicker("start");
+  showPicker(SERVER ? "login" : "start");
   setTimeout(() => { authLostShown = false; }, 3000);
 }
 let toastT: ReturnType<typeof setTimeout> | undefined;
@@ -938,6 +1003,183 @@ function viewStartCourse() {
   return v;
 }
 
+function courseStats(st: Progress) {
+  const keep = SUBJ, out = [];
+  try {
+    SUBJECTS.forEach(si => {
+      useCourse(si.id);
+      const ss = sub(fill(st)), a = allStats(ss);
+      let exam = null, any = false; EXAM.forEach(t => { const v = parseFloat(String(ss.p[t.n])); if (!isNaN(v)) { exam = (exam || 0) + Math.max(0, Math.min(t.p, v)); any = true; } });
+      const ai = Object.values(ss.ai || {}).reduce((acc, l) => { acc.tot += l.length; acc.ok += l.filter(e => e.st === "ok").length; return acc; }, { tot: 0, ok: 0 });
+      out.push({ id: si.id, name: si.name, exam: si.exams[0], pct: a.pct, exOk: a.exOk, exTot: a.exTot, ck: a.ck, ckTot: a.ckTot, days: DAYS.filter(d => dayStats(d, ss).pct === 100).length, dayTot: DAYS.length, score: any ? Math.round(exam / EXAM.reduce((x, t) => x + t.p, 0) * 100) : null, ai, f: (ss.f || []).length, mode: ss.mode === "gut" ? "Gute Note" : "15 Punkte" });
+    });
+  } finally { useCourse(keep); }
+  return out;
+}
+function viewStats() {
+  const v = el("div", "view"); v.id = "v-statistik";
+  const rows = courseStats(S);
+  const sum = (k: string) => rows.reduce((a, r) => a + r[k], 0);
+  const avg = Math.round(rows.reduce((a, r) => a + r.pct, 0) / rows.length);
+  const started = rows.filter(r => r.pct > 0).length, scored = rows.filter(r => r.score != null);
+  const best = rows.slice().sort((a, b) => b.pct - a.pct)[0];
+  v.innerHTML = '<div class="dayhead"><span class="eyebrow">Alle Fächer · ' + (who || "Gast") + '</span><h1>Statistiken</h1><p class="lede">Dein Fortschritt in allen sieben Fächern auf einen Blick.</p></div>' +
+    '<div class="kpis">' +
+      '<div class="kpi"><span class="l">Durchschnitt</span><span class="v">' + avg + ' %</span><span class="s">über alle Fächer</span></div>' +
+      '<div class="kpi"><span class="l">Übungen gelöst</span><span class="v">' + sum("exOk") + '</span><span class="s">von ' + sum("exTot") + '</span></div>' +
+      '<div class="kpi"><span class="l">Lernteile fertig</span><span class="v">' + sum("days") + '</span><span class="s">von ' + sum("dayTot") + '</span></div>' +
+      '<div class="kpi"><span class="l">KI-Aufgaben</span><span class="v">' + rows.reduce((a, r) => a + r.ai.ok, 0) + '</span><span class="s">gelöst von ' + rows.reduce((a, r) => a + r.ai.tot, 0) + '</span></div>' +
+    '</div>';
+  const card = el("section", "card"); card.innerHTML = '<h2>Pro Fach <span class="cnt">' + started + ' von ' + rows.length + ' angefangen' + (best && best.pct ? ' · am weitesten: ' + best.name : '') + '</span></h2>';
+  const list = el("div", "st-list");
+  rows.forEach(r => {
+    const pal = PALETTE[r.id];
+    const b = el("button", "st-row"); b.type = "button"; b.style.setProperty("--d1", pal[0]); b.style.setProperty("--d2", pal[1]);
+    b.innerHTML = '<span class="st-dot"></span><span class="st-n"><b></b><small></small></span><span class="st-bar"><i style="width:' + r.pct + '%"></i></span><span class="st-p">' + r.pct + ' %</span>' +
+      '<span class="st-meta"><span>' + r.exOk + '/' + r.exTot + ' Übungen</span><span>' + r.days + '/' + r.dayTot + ' Teile</span><span>Probeklausur ' + (r.score == null ? "–" : r.score + " %") + '</span><span>' + r.f + ' im Fehlerheft</span></span>';
+    b.querySelector("b").textContent = r.name; b.querySelector("small").textContent = r.exam.term + " · " + r.exam.label + " · " + r.exam.topic;
+    b.addEventListener("click", () => { if (r.id !== baseS()) setSubject(r.id); go("start"); });
+    list.appendChild(b);
+  });
+  card.appendChild(list); v.appendChild(card);
+  if (scored.length) {
+    const ec = el("section", "card"); ec.innerHTML = '<h2>Probeklausuren <span class="cnt">eingetragene Punkte</span></h2><div class="st-exams">' + scored.map(r => '<div class="st-ex" style="--d1:' + PALETTE[r.id][0] + '"><span class="ring-v">' + r.score + '<small>%</small></span><span>' + r.name + '</span></div>').join("") + '</div>';
+    v.appendChild(ec);
+  }
+  const people = Object.keys(partner).filter(p => partner[p]);
+  if (SERVER && people.length > 1) {
+    const ranks = people.map(p => { const rs = courseStats(p === who ? S : partner[p]); return { p, pct: Math.round(rs.reduce((a, r) => a + r.pct, 0) / rs.length), ex: rs.reduce((a, r) => a + r.exOk, 0) }; }).sort((a, b) => b.pct - a.pct || b.ex - a.ex);
+    const rc = el("section", "card"); rc.innerHTML = '<h2>Rangliste <span class="cnt">Durchschnitt über alle Fächer</span></h2>';
+    const rl = el("div", "st-rank");
+    ranks.slice(0, 10).forEach((r, i) => { const row = el("div", "st-rk" + (r.p === who ? " me" : ""), '<span class="st-pos">' + (i + 1) + '</span>' + avatar(r.p) + '<span class="st-rn"></span><span class="st-bar"><i style="width:' + r.pct + '%"></i></span><span class="st-p">' + r.pct + ' %</span>'); row.querySelector(".st-rn").textContent = r.p; rl.appendChild(row); });
+    rc.appendChild(rl); v.appendChild(rc);
+  }
+  return v;
+}
+function segCtl(opts: [string, string][], val: string, on: (v: string) => void) {
+  const g = el("div", "seg set-seg");
+  opts.forEach(([k, l]) => { const b = el("button", k === val ? "on" : "", l); b.type = "button"; b.addEventListener("click", () => { g.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); on(k); }); g.appendChild(b); });
+  return g;
+}
+function switchCtl(val: boolean, on: (v: boolean) => void, label: string) {
+  const l = el("label", "sw"); l.innerHTML = '<input type="checkbox" role="switch"' + (val ? " checked" : "") + ' aria-label="' + label + '"><span></span>';
+  l.querySelector("input").addEventListener("change", ev => on((ev.target as HTMLInputElement).checked));
+  return l;
+}
+function setRow(title: string, desc: string, ctl: HTMLElement, cls?: string) {
+  const r = el("div", "set-row" + (cls ? " " + cls : ""), '<div class="set-tx"><b></b><small></small></div>');
+  r.querySelector("b").textContent = title; r.querySelector("small").textContent = desc; r.appendChild(ctl); return r;
+}
+function viewSettings() {
+  const v = el("div", "view"); v.id = "v-einstellungen";
+  v.innerHTML = '<div class="dayhead"><span class="eyebrow">Gilt für dieses Gerät</span><h1>Einstellungen</h1></div>';
+  const sec = (t: string) => { const c = el("section", "card set-card"); c.appendChild(el("h2", "", t)); v.appendChild(c); return c; };
+  const d = sec("Darstellung");
+  d.appendChild(setRow("Erscheinungsbild", "Hell, dunkel oder wie dein System.", segCtl([["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]], prefs.theme, x => setPref("theme", x))));
+  const sw = el("div", "swatches");
+  ACCENTS.forEach(([k, l]) => { const b = el("button", "swatch" + (prefs.accent === k ? " on" : "")); b.type = "button"; b.title = l; b.setAttribute("aria-label", l); b.style.setProperty("--c", k === "auto" ? (PALETTE[baseS()] || PALETTE.phys)[0] : k); if (k === "auto") b.classList.add("auto"); b.addEventListener("click", () => { sw.querySelectorAll(".swatch").forEach(x => x.classList.remove("on")); b.classList.add("on"); setPref("accent", k); }); sw.appendChild(b); });
+  d.appendChild(setRow("Akzentfarbe", "„Fachfarbe“ wechselt mit dem Fach.", sw, "wrap"));
+  d.appendChild(setRow("Farbverlauf im Hintergrund", "Weicher Verlauf in der Farbe des Fachs.", switchCtl(prefs.bg, x => setPref("bg", x), "Farbverlauf")));
+  d.appendChild(setRow("Schriftgröße", "Macht die ganze Seite etwas größer.", segCtl([["m", "Normal"], ["l", "Groß"], ["xl", "Sehr groß"]], prefs.size, x => setPref("size", x))));
+  d.appendChild(setRow("Animationen", "Aus, wenn dir Bewegung zu viel ist.", switchCtl(prefs.motion, x => setPref("motion", x), "Animationen")));
+  const n = sec("Benachrichtigungen");
+  const perm = "Notification" in window ? Notification.permission : "unsupported";
+  const pushSw = switchCtl(prefs.push && perm === "granted", async x => {
+    if (x && "Notification" in window && Notification.permission !== "granted") {
+      const r = await Notification.requestPermission();
+      if (r !== "granted") { toast("Dein Browser hat Benachrichtigungen blockiert. Erlaube sie in den Website-Einstellungen.", true); (pushSw.querySelector("input") as HTMLInputElement).checked = false; setPref("push", false); return; }
+    }
+    setPref("push", x);
+  }, "Push-Benachrichtigungen");
+  n.appendChild(setRow("Push-Benachrichtigungen", perm === "unsupported" ? "Dein Browser unterstützt das nicht." : "Meldung vom Browser, wenn jemand etwas schafft und der Tab im Hintergrund offen ist.", pushSw));
+  n.appendChild(setRow("Hinweise auf der Seite", "Kleine Einblendung unten, wenn etwas Neues passiert.", switchCtl(prefs.toasts, x => setPref("toasts", x), "Hinweise")));
+  const l = sec("Lernen");
+  l.appendChild(setRow("Tipp-Knöpfe", "Die Glühbirne neben jeder Aufgabe.", switchCtl(prefs.tips, x => setPref("tips", x), "Tipp-Knöpfe")));
+  l.appendChild(setRow("„Weitere Aufgabe mit KI“", "Der Knopf unter jedem Übungsthema.", switchCtl(prefs.aiMore, x => setPref("aiMore", x), "KI-Aufgaben-Knopf")));
+  const rs = el("button", "btn", "Zurücksetzen"); rs.type = "button"; rs.addEventListener("click", () => { geo = null; saveGeo(); applyGeo(); toast("KI-Fenster ist wieder an seinem Platz."); });
+  l.appendChild(setRow("Position vom KI-Fenster", "Größe und Platz wieder auf Standard.", rs));
+  if (SERVER && who) {
+    const k = sec("Konto");
+    k.appendChild(setRow("Benutzername", "Damit meldest du dich an. Groß- und Kleinschreibung ist egal.", el("span", "set-val", who)));
+    const f = el("form", "pw-form");
+    f.innerHTML = '<input type="password" id="pwOld" autocomplete="current-password" placeholder="Aktuelles Passwort" aria-label="Aktuelles Passwort"><input type="password" id="pwNew" autocomplete="new-password" placeholder="Neues Passwort" aria-label="Neues Passwort"><input type="password" id="pwNew2" autocomplete="new-password" placeholder="Neues Passwort wiederholen" aria-label="Neues Passwort wiederholen"><button class="cta" type="submit">Passwort ändern</button>';
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const o = (f.querySelector("#pwOld") as HTMLInputElement).value, a = (f.querySelector("#pwNew") as HTMLInputElement).value, b = (f.querySelector("#pwNew2") as HTMLInputElement).value;
+      if (a !== b) { toast("Die neuen Passwörter sind nicht gleich.", true); return; }
+      const r = await apiFetch("api/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ old: o, password: a }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (r && r.ok) { f.reset(); toast("Passwort geändert."); } else toast(j.error || "Das hat nicht geklappt.", true);
+    });
+    const pr = setRow("Passwort ändern", "Gilt sofort für alle Geräte.", f, "wrap"); k.appendChild(pr);
+    const out = el("button", "btn danger-btn", "Abmelden"); out.type = "button"; out.addEventListener("click", logout);
+    k.appendChild(setRow("Abmelden", "Nur auf diesem Gerät.", out));
+  }
+  return v;
+}
+function fmtDate(ts: number) { if (!ts) return "–"; const d = new Date(ts); return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
+function viewAdmin() {
+  const v = el("div", "view"); v.id = "v-admin";
+  v.innerHTML = '<div class="dayhead"><span class="eyebrow">Nur für dich sichtbar</span><h1>Admin-Einstellungen</h1><p class="lede">Benutzer umbenennen oder löschen. Wer umbenannt wird, bleibt angemeldet und kann sich mit dem alten und dem neuen Namen anmelden.</p></div>';
+  const card = el("section", "card"); card.innerHTML = '<h2>Benutzer <span class="cnt" id="admCnt">wird geladen …</span></h2>';
+  const list = el("div", "adm-list"); card.appendChild(list); v.appendChild(card);
+  const render = (users) => {
+    users.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    v.querySelector("#admCnt").textContent = users.length + " Konten";
+    list.innerHTML = "";
+    users.forEach(u => {
+      const row = el("div", "adm-row");
+      row.innerHTML = avatar(u.name) + '<div class="adm-id"><b></b><small></small></div><div class="adm-act"></div>';
+      row.querySelector("b").textContent = u.name;
+      if (u.admin) row.querySelector("b").insertAdjacentHTML("beforeend", ' <span class="am-badge">Admin</span>');
+      row.querySelector("small").textContent = (u.aliases.length ? "früher: " + u.aliases.join(", ") + " · " : "") + "zuletzt aktiv " + fmtDate(u.ts) + " · " + u.sessions + (u.sessions === 1 ? " Gerät" : " Geräte");
+      const act = row.querySelector(".adm-act");
+      const ren = el("button", "btn ghost", "Umbenennen"); ren.type = "button";
+      ren.addEventListener("click", () => {
+        const f = el("form", "adm-ren", '<input type="text" maxlength="20" autocapitalize="off" spellcheck="false" aria-label="Neuer Name"><button class="cta" type="submit">Speichern</button><button class="btn ghost" type="button">Abbrechen</button>');
+        const inp = f.querySelector("input"); inp.value = u.name;
+        f.querySelector("button[type=button]").addEventListener("click", () => render(users));
+        f.addEventListener("submit", ev => { ev.preventDefault(); const to = inp.value.trim(); if (!to || to === u.name) { render(users); return; } call({ action: "rename", name: u.name, to }, "„" + u.name + "“ heißt jetzt „" + to + "“."); });
+        act.innerHTML = ""; act.appendChild(f); inp.focus(); inp.select();
+      });
+      act.appendChild(ren);
+      if (u.name !== who) {
+        const del = el("button", "btn ghost danger-btn", "Löschen"); del.type = "button"; let armed = false, t = null;
+        del.addEventListener("click", () => {
+          if (!armed) { armed = true; del.textContent = "Wirklich löschen?"; del.classList.add("armed"); t = setTimeout(() => { armed = false; del.textContent = "Löschen"; del.classList.remove("armed"); }, 4000); return; }
+          clearTimeout(t); call({ action: "delete", name: u.name }, "„" + u.name + "“ wurde gelöscht.");
+        });
+        act.appendChild(del);
+      }
+      list.appendChild(row);
+    });
+  };
+  const call = async (body, okMsg) => {
+    const r = await apiFetch("api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (r && r.ok) { toast(okMsg); render(j.users); pullState(); } else toast(j.error || "Das hat nicht geklappt.", true);
+  };
+  apiFetch("api/admin", { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => render(j.users)).catch(() => { v.querySelector("#admCnt").textContent = "konnte nicht geladen werden"; });
+  return v;
+}
+function applyRename(to: string) {
+  if (!who || !auth || to === who) return;
+  const raw = lsGet(keyFor(who)); if (raw) lsSet(keyFor(to), raw);
+  if (partner[who]) { partner[to] = partner[who]; delete partner[who]; }
+  auth.name = to; lsSet(AUTH_KEY, JSON.stringify(auth));
+  const old = who; who = to;
+  renderAccount(); rebuildAll(); connectStream();
+  toast("Dein Benutzername ist jetzt „" + to + "“. Mit „" + old + "“ kannst du dich weiter anmelden.");
+}
+function checkMe() {
+  if (!SERVER || !auth) return;
+  apiFetch("api/me", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    const was = meInfo.admin; meInfo.admin = !!j.admin;
+    if (j.name && j.name !== who) applyRename(j.name);
+    else if (was !== meInfo.admin) renderAccount();
+  }).catch(() => {});
+}
 function viewFormulasCourse() {
   const m = MT();
   const v = el("div", "view"); v.id = "v-formeln";
@@ -959,15 +1201,17 @@ function viewRulesCourse() {
 }
 
 let cur = null;
+const EXTRA: Record<string, string> = { statistik: "Statistiken", einstellungen: "Einstellungen", admin: "Admin-Einstellungen" };
+const known = (id: string) => NAV.some(n => n[0] === id) || (!!EXTRA[id] && (id !== "admin" || meInfo.admin) && (id === "einstellungen" || !!who || !SERVER));
 const VKEY = "schwingungen15.view";
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function initialView() {
   let id = "";
   try { id = (location.hash || "").slice(1); } catch (e) {}
-  if (!NAV.some(n => n[0] === id)) { try { id = localStorage.getItem(VKEY) || ""; } catch (e) {} }
+  if (!known(id)) { try { id = localStorage.getItem(VKEY) || ""; } catch (e) {} }
   return NAV.some(n => n[0] === id) ? id : "start";
 }
-function go(id) { if (NAV.some(n => n[0] === id)) route(id); }
+function go(id) { if (known(id)) route(id); }
 document.addEventListener("click", ev => {
   const t = (ev.target as Element).closest<HTMLElement>("[data-go]");
   if (!t) return;
@@ -979,7 +1223,7 @@ document.addEventListener("keydown", ev => {
 });
 function route(target) {
   let id = target || cur || "start";
-  if (!NAV.some(n => n[0] === id)) id = "start";
+  if (!known(id)) id = "start";
   const changed = cur !== null && cur !== id;
   try { localStorage.setItem(VKEY, id); } catch (e) {}
   if (!views[id]) {
@@ -990,6 +1234,9 @@ function route(target) {
       else if (id === "klausur") v = viewExam();
       else if (id === "formeln") v = viewFormulas();
       else if (id === "fehler") v = viewErrors();
+      else if (id === "statistik") v = viewStats();
+      else if (id === "einstellungen") v = viewSettings();
+      else if (id === "admin") v = viewAdmin();
       else v = viewRules();
     } catch (e) {
       v = el("div", "view"); v.id = "v-" + id;
@@ -1009,7 +1256,7 @@ function route(target) {
   }
   cur = id;
   const lab = NAV.find(n => n[0] === id);
-  document.getElementById("aiCtx").textContent = id.startsWith("tag") ? lab[1] + ": " + DAYS[+id.slice(3) - 1].title : lab[1];
+  document.getElementById("aiCtx").textContent = SUBJ_NAME() + " · " + (EXTRA[id] || (id.startsWith("tag") ? lab[1] + ": " + DAYS[+id.slice(3) - 1].title : lab[1]));
   renderFocus();
   if (id === "start") startScope(); else cancelAnimationFrame(scopeRAF);
   refreshProgress();
@@ -1191,14 +1438,15 @@ function emptyState() {
   msgs.innerHTML = "";
   if (sample === null) { msgs.appendChild(el("div", "ai-off", aiOffText)); return; }
   const hi = el("div", "ai-hello", '<div class="ai-badge">' + SPARK + '</div><h4></h4><p>Frag mich alles, lass dir etwas einfacher erklären oder lass dich abfragen. Ich sehe, an welcher Aufgabe oder Erklärung du gerade bist.</p>');
-  hi.querySelector("h4").textContent = "Hi" + (who ? " " + who : "") + ", ich bin dein Tutor für " + (SUBJ !== "phys" ? MT().tutor : "Kapitel 13") + ".";
+  hi.querySelector("h4").textContent = "Hi" + (who ? " " + who : "") + ", ich bin dein KI-Tutor.";
+  hi.querySelector("p").textContent = "Gerade bei " + SUBJ_NAME() + ": " + examInfo().topic + ". Frag mich alles, lass dir etwas einfacher erklären oder lass dich abfragen. Ich sehe, an welcher Aufgabe oder Erklärung du gerade bist.";
   msgs.appendChild(hi);
   addSugs(SUBJ !== "phys" ? MT().sugs : ["Erklär mir die DGL vom Federpendel, als wäre ich in der 9. Klasse.", "Warum steht in F = −D·s ein Minus?", "Frag mich die Formeln von Tag 4 ab, eine Frage nach der anderen.", "Gib mir eine neue Übungsaufgabe zum Fadenpendel mit Lösung zum Aufklappen."]);
 }
 function openAI(prefill?: string, quick?: string[]) {
   drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); document.getElementById("fab").classList.add("away");
   applyGeo(); syncPanels(); renderFocus();
-  input.placeholder = "Frag alles zu " + (SUBJ !== "phys" ? MT().tutor : "Schwingungen") + " …";
+  input.placeholder = "Frag etwas zu " + SUBJ_NAME() + " …";
   if (!msgs.childElementCount) emptyState();
   if (prefill) send(prefill);
   else {
@@ -1769,6 +2017,7 @@ function openTarget(n) {
 
 let ntoastT: ReturnType<typeof setTimeout> | undefined;
 function liveToast(n) {
+  if (!prefs.toasts) return;
   const t = document.getElementById("ntoast");
   t.innerHTML = avatar(n.from) + '<span class="nt-x"></span><span class="nt-go">Ansehen</span>';
   t.querySelector(".nt-x").textContent = n.text;
@@ -1783,7 +2032,7 @@ function onNotif(n) {
   notifs.unshift(n);
   if (ncOpen()) { n.read = true; markRead([n.id]); renderNc(); }
   else { unread = notifs.filter(x => !x.read).length; renderBell(); liveToast(n); }
-  if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+  if (prefs.push && document.hidden && "Notification" in window && Notification.permission === "granted") {
     try { const sn = new Notification("Lernplan · " + n.from, { body: n.text, tag: n.id }); sn.onclick = () => { window.focus(); n.read = true; markRead([n.id]); unread = notifs.filter(x => !x.read).length; renderBell(); openTarget(n); sn.close(); }; } catch (e) {}
   }
 }
@@ -1794,6 +2043,8 @@ function connectStream() {
   es.addEventListener("open", loadNotifs);
   es.addEventListener("notif", e => { try { onNotif(JSON.parse(e.data)); } catch (x) {} });
   es.addEventListener("retract", e => { try { const id = JSON.parse(e.data).id; notifs = notifs.filter(x => x.id !== id); unread = notifs.filter(x => !x.read).length; renderBell(); if (ncOpen()) renderNc(); } catch (x) {} });
+  es.addEventListener("renamed", e => { try { const d = JSON.parse(e.data); if (d.from === who) applyRename(d.to); else { if (partner[d.from]) { partner[d.to] = partner[d.from]; delete partner[d.from]; } pullState(); } } catch (x) {} });
+  es.addEventListener("removed", e => { try { const d = JSON.parse(e.data); if (d.who === who) { signOutLocal(); toast("Dein Konto wurde gelöscht.", true); showPicker("login"); } else { delete partner[d.who]; serverPeople = serverPeople.filter(p => p !== d.who); pullState(); } } catch (x) {} });
   es.addEventListener("state", e => { try { const d = JSON.parse(e.data); if (d.who !== who || d.ts > (S.ts || 0)) pullState(); } catch (x) {} });
 }
 function refreshPartnerMarks() {
@@ -1807,14 +2058,80 @@ function refreshPartnerMarks() {
   });
 }
 
+const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; label: string; topic: string }[] }[] = [
+  { id: "phys", name: "Physik", exams: [{ s: "phys", term: "13/1", label: "1. Arbeit", topic: "Schwingungen" }] },
+  { id: "inf", name: "Informatik", exams: [{ s: "inf", term: "13/1", label: "1. Arbeit", topic: "Neuronale Netze" }] },
+  { id: "mat", name: "Mathe", exams: [{ s: "mat", term: "13/1", label: "1. Arbeit", topic: "Vektorgeometrie" }] },
+  { id: "wl", name: "Wirtschaft", exams: [{ s: "wl", term: "13/1", label: "1. Arbeit", topic: "Wirtschaftslehre, BPE 6 und 7" }] },
+  { id: "it", name: "IT Theorie", exams: [{ s: "it", term: "13/1", label: "1. Arbeit", topic: "IoT und SPI" }] },
+  { id: "spi", name: "IT Praxis", exams: [{ s: "spi", term: "13/1", label: "1. Arbeit", topic: "SPI programmieren" }] },
+  { id: "ggk", name: "GGK", exams: [{ s: "ggk", term: "13/1", label: "1. Arbeit", topic: "Kalter Krieg" }] },
+];
+const PALETTE: Record<string, [string, string, string]> = {
+  phys: ["#0a84ff", "#5e5ce6", "#64d2ff"],
+  inf: ["#9b5de5", "#f15bb5", "#7b61ff"],
+  mat: ["#0fa3a3", "#30d158", "#5ac8fa"],
+  wl: ["#f08a00", "#ff375f", "#ffcc00"],
+  it: ["#4f6bed", "#00b4d8", "#8e8cff"],
+  spi: ["#22a55b", "#00c7be", "#a3e635"],
+  ggk: ["#d9413a", "#c8902b", "#8e5cf0"],
+};
+const subjInfo = (s: Subject = baseS()) => SUBJECTS.find(x => x.id === s) || SUBJECTS[0];
+const SUBJ_NAME = (s?: Subject) => subjInfo(s).name;
+const examInfo = () => { const si = subjInfo(); return si.exams.find(e => e.s === baseS()) || si.exams[0]; };
+const CHEV_R = '<svg class="cr" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PREF_KEY = "schwingungen15.prefs";
+type Prefs = { theme: string; accent: string; bg: boolean; size: string; motion: boolean; push: boolean; toasts: boolean; aiMore: boolean; tips: boolean };
+const PREF_DEF: Prefs = { theme: "system", accent: "auto", bg: true, size: "m", motion: true, push: true, toasts: true, aiMore: true, tips: true };
+let prefs: Prefs = (() => { try { return Object.assign({}, PREF_DEF, JSON.parse(lsGet(PREF_KEY) || "{}")); } catch (e) { return Object.assign({}, PREF_DEF); } })();
+const ACCENTS: [string, string][] = [["auto", "Fachfarbe"], ["#0a84ff", "Blau"], ["#5e5ce6", "Indigo"], ["#9b5de5", "Lila"], ["#e64980", "Pink"], ["#e5484d", "Rot"], ["#f08a00", "Orange"], ["#22a55b", "Grün"], ["#0fa3a3", "Türkis"], ["#6b7280", "Grau"]];
+function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]) { prefs[k] = v; lsSet(PREF_KEY, JSON.stringify(prefs)); applyPrefs(); }
+function applyPrefs() {
+  const r = document.documentElement, pal = PALETTE[baseS()] || PALETTE.phys;
+  if (prefs.theme === "system") delete r.dataset.theme; else r.dataset.theme = prefs.theme;
+  const acc = prefs.accent === "auto" ? pal[0] : prefs.accent;
+  r.style.setProperty("--accent", acc); r.style.setProperty("--trace", acc);
+  r.style.setProperty("--accent-soft", "color-mix(in srgb, " + acc + " 14%, transparent)");
+  r.style.setProperty("--g1", pal[0]); r.style.setProperty("--g2", pal[1]); r.style.setProperty("--g3", pal[2]);
+  r.dataset.bg = prefs.bg ? "on" : "off";
+  r.dataset.fs = prefs.size;
+  r.dataset.motion = prefs.motion ? "on" : "off";
+  r.dataset.aimore = prefs.aiMore ? "on" : "off";
+  r.dataset.tips = prefs.tips ? "on" : "off";
+}
+function buildSubjMenu() {
+  const m = document.getElementById("subjSeg"); m.innerHTML = "";
+  SUBJECTS.forEach(si => {
+    const it = el("div", "sm-item"); it.dataset.subj = si.id;
+    it.style.setProperty("--d1", PALETTE[si.id][0]); it.style.setProperty("--d2", PALETTE[si.id][1]);
+    const row = el("button", "sm-row", '<span class="sm-dot" aria-hidden="true"></span><span class="sm-n"></span>' + CHEV_R); row.type = "button"; row.setAttribute("role", "menuitem"); row.setAttribute("aria-haspopup", "menu");
+    row.querySelector(".sm-n").textContent = si.name;
+    const subm = el("div", "sm-sub"); subm.setAttribute("role", "menu");
+    const inner = el("div", "sm-sub-in"); inner.appendChild(el("div", "sm-h", si.name));
+    si.exams.forEach(ex => {
+      const b = el("button", "sm-ex", '<span class="sm-term"></span><span class="sm-t"><b></b><small></small></span>'); b.type = "button"; b.setAttribute("role", "menuitemradio"); b.dataset.pick = ex.s;
+      b.querySelector(".sm-term").textContent = ex.term; b.querySelector("b").textContent = ex.label; b.querySelector("small").textContent = ex.topic;
+      inner.appendChild(b);
+    });
+    subm.appendChild(inner); it.appendChild(row); it.appendChild(subm); m.appendChild(it);
+    row.addEventListener("click", ev => { ev.stopPropagation(); const was = it.classList.contains("open"); m.querySelectorAll(".sm-item.open").forEach(x => x.classList.remove("open")); if (!was) it.classList.add("open"); });
+    it.addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) { m.querySelectorAll(".sm-item.open").forEach(x => { if (x !== it) x.classList.remove("open"); }); it.classList.add("open"); } });
+  });
+}
 function renderSubject() {
-  document.querySelectorAll<HTMLButtonElement>("#subjSeg button").forEach(b => { const on = b.dataset.subj === baseS(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); if (on) document.getElementById("subjCur").textContent = b.textContent; });
-  document.getElementById("brandTxt").textContent = SUBJ !== "phys" ? MT().brand : "Schwingungen · 15";
-  document.getElementById("topChip").innerHTML = SUBJ !== "phys" ? 'Ziel: <b id="cdTop">' + (isAlt() ? ALT_LABEL[SUBJ] : modeOf() === "gut" ? "Gute Note" : "15 Punkte") + '</b>' : 'Klausur in <b id="cdTop">' + Math.max(daysLeft(), 0) + ' Tagen</b>';
+  const si = subjInfo(), ex = examInfo();
+  document.querySelectorAll<HTMLElement>("#subjSeg .sm-item").forEach(it => it.classList.toggle("on", it.dataset.subj === si.id));
+  document.querySelectorAll<HTMLElement>("#subjSeg .sm-ex").forEach(b => { const on = b.dataset.pick === baseS(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+  document.getElementById("subjCur").textContent = si.name;
+  document.getElementById("subjExam").textContent = ex.term + " · " + ex.label;
+  document.documentElement.dataset.subj = si.id;
+  applyPrefs();
 }
 function setSubject(s: Subject) {
   if (s === SUBJ) return;
+  const prevBase = baseS();
   useCourse(s);
+  if (prevBase !== baseS()) { if (ctl) ctl.abort(); turns = []; msgs.innerHTML = ""; if (isOpen()) emptyState(); input.placeholder = "Frag etwas zu " + SUBJ_NAME() + " …"; }
   lsSet(SUBJ_KEY, s);
   NAV = makeNav();
   buildNav();
@@ -1830,11 +2147,18 @@ function setMode(m: string) {
   rebuildAll();
 }
 const subjBtn = document.getElementById("subjBtn"), subjMenu = document.getElementById("subjSeg");
-function subjOpen(o: boolean) { subjMenu.classList.toggle("open", o); subjMenu.setAttribute("aria-hidden", o ? "false" : "true"); subjBtn.setAttribute("aria-expanded", o ? "true" : "false"); }
+function subjOpen(o: boolean) { subjMenu.classList.toggle("open", o); subjMenu.setAttribute("aria-hidden", o ? "false" : "true"); subjBtn.setAttribute("aria-expanded", o ? "true" : "false"); if (o) { const on = subjMenu.querySelector(".sm-item.on"); subjMenu.querySelectorAll(".sm-item.open").forEach(x => x.classList.remove("open")); if (on && !matchMedia("(hover: hover)").matches) on.classList.add("open"); } }
 subjBtn.addEventListener("click", ev => { ev.stopPropagation(); subjOpen(!subjMenu.classList.contains("open")); });
 document.addEventListener("click", ev => { if (subjMenu.classList.contains("open") && !(ev.target as Element).closest(".subjdd")) subjOpen(false); });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && subjMenu.classList.contains("open")) { subjOpen(false); subjBtn.focus(); } });
-subjMenu.addEventListener("click", ev => { const b = (ev.target as Element).closest<HTMLButtonElement>("button[data-subj]"); if (!b) return; subjOpen(false); if (b.dataset.subj !== baseS()) setSubject(b.dataset.subj as Subject); });
+subjMenu.addEventListener("click", ev => {
+  const b = (ev.target as Element).closest<HTMLButtonElement>("button[data-pick]"); if (!b) return;
+  subjOpen(false);
+  const s = b.dataset.pick as Subject;
+  if (s !== baseS()) setSubject(s);
+  if (EXTRA[cur]) go("start");
+});
+buildSubjMenu();
 NAV = makeNav();
 renderSubject();
 buildNav();
@@ -1844,6 +2168,7 @@ if (!who) showPicker();
 try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (cur === "start") startScope(); }); } catch (e) {}
 
 if (SERVER) {
+  checkMe();
   pullState();
   bellVisible(); loadNotifs(); connectStream();
   setInterval(() => { if (!document.hidden) pullState(); }, 30000);

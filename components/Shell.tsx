@@ -3,10 +3,9 @@ export default function Shell() {
     <>
       <header className="top">
         <div className="top-in">
-          <button className="brand" type="button" data-go="start"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8 C 5 -2, 8 -2, 13 8 S 21 18, 25 8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg><span id="brandTxt">Schwingungen · 15</span></button>
-          <div className="subjdd" id="subjDd"><button className="subj-btn" id="subjBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Fach wählen"><span id="subjCur">Physik</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></button><div className="subj-menu" id="subjSeg" role="menu" aria-label="Fach" aria-hidden="true"><button type="button" role="menuitemradio" data-subj="phys">Physik</button><button type="button" role="menuitemradio" data-subj="inf">Informatik</button><button type="button" role="menuitemradio" data-subj="mat">Mathe</button><button type="button" role="menuitemradio" data-subj="wl">Wirtschaft</button><button type="button" role="menuitemradio" data-subj="it">IT</button><button type="button" role="menuitemradio" data-subj="spi">SPI</button><button type="button" role="menuitemradio" data-subj="ggk">GGK</button></div></div>
+          <button className="brand" type="button" data-go="start" aria-label="Lernplan TG13/3, zur Übersicht"><span className="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 17.5V9.2M5.5 11.6c0-2 1.4-3.1 3.1-3.1s3.1 1.1 3.1 3.1v5.9M11.7 11.6c0-2 1.4-3.1 3.1-3.1s3.1 1.1 3.1 3.1v5.9"/><circle cx="20.4" cy="17.3" r="1.15"/></svg></span><span id="brandTxt">Lernplan <b>TG13/3</b></span></button>
+          <div className="subjdd" id="subjDd"><button className="subj-btn" id="subjBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Fach und Arbeit wählen"><span className="subj-dot" aria-hidden="true"></span><span id="subjCur">Physik</span><small id="subjExam"></small><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></button><div className="subj-menu" id="subjSeg" role="menu" aria-label="Fach" aria-hidden="true"></div></div>
           <span className="sp"></span>
-          <span className="chip" id="topChip">Klausur in <b id="cdTop">–</b></span>
           <div className="bell" id="bellWrap" hidden>
             <button className="bell-btn" id="bellBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Benachrichtigungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.6 8.3 2.6 8.3H3.4S6 15.5 6 9"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></svg><span className="bdg" id="bellBadge" hidden>0</span></button>
             <div className="ncenter" id="ncenter" role="dialog" aria-label="Benachrichtigungen" aria-hidden="true">
@@ -16,11 +15,9 @@ export default function Shell() {
             </div>
           </div>
           <div className="acct">
-            <button className="acct-btn" id="acctBtn" type="button" aria-haspopup="menu" aria-expanded="false"><span className="av" id="acctAv">?</span><span id="acctName">Wer bist du?</span><span className="sdot" id="acctDot"></span></button>
+            <button className="acct-btn" id="acctBtn" type="button" aria-haspopup="menu" aria-expanded="false"><span className="av" id="acctAv">?</span><span id="acctName">Anmelden</span><span className="sdot" id="acctDot"></span></button>
             <div className="acct-menu" id="acctMenu" role="menu" aria-hidden="true">
-              <div className="acct-h">Wer lernt gerade?</div>
               <div id="acctList"></div>
-              <p className="acct-s" id="acctSync">Gespeichert auf diesem Gerät.</p>
             </div>
           </div>
         </div>
@@ -37,7 +34,7 @@ export default function Shell() {
         <main id="main"></main>
       </div>
 
-      <button className="fab" id="fab" type="button" aria-haspopup="dialog"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8 C 5 -2, 8 -2, 13 8 S 21 18, 25 8" fill="none" strokeWidth="2.2" strokeLinecap="round"/></svg>Frag die KI</button>
+      <button className="fab" id="fab" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Frag die KI</button>
       <button className="calc-fab" id="calcFab" type="button" aria-label="Taschenrechner öffnen" title="Taschenrechner"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3.2"/><path d="M8.5 7.2h7M8.6 11.6h.01M12 11.6h.01M15.4 11.6h.01M8.6 15h.01M12 15h.01M15.4 15h.01M8.6 18.4h.01M12 18.4h.01M15.4 18.4h.01"/></svg></button>
       <div className="calc" id="calcPanel" role="dialog" aria-label="Taschenrechner" aria-hidden="true">
         <header>

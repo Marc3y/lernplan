@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Schwingungen 15 Punkte",
+  title: "Lernplan TG13/3",
   other: { "claude:viewport-fit-sides": "cover" },
 };
 

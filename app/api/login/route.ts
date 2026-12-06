@@ -9,5 +9,5 @@ export const POST = handle(async req => {
   const pw = typeof body.password === "string" ? body.password : "";
   const name = findUser(body.name);
   if (!name || !checkPw(pw, db.users[name])) return json(401, { error: "Benutzername oder Passwort stimmt nicht." });
-  return json(200, { name, token: newSession(name), main: !!db.users[name].main });
+  return json(200, { name, token: newSession(name), main: !!db.users[name].main, admin: !!db.users[name].admin });
 });

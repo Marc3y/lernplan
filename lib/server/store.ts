@@ -15,6 +15,9 @@ export interface User {
   hash: string;
   main: boolean;
   created: number;
+  admin?: boolean;
+  aliases?: string[];
+  pwSet?: boolean;
 }
 
 export interface Session {
@@ -67,6 +70,7 @@ declare global {
 }
 
 export const MAIN_USERS: Record<string, string> = { Marcus: "MARCUS_PASSWORD", Youssef: "YOUSSEF_PASSWORD" };
+export const ADMIN = "Marcus";
 export const NAME_RE = /^[A-Za-zÄÖÜäöüß0-9_.-]{3,20}$/;
 
 function readJson<T>(file: string, fallback: T): T {
@@ -104,10 +108,15 @@ function load(): Db {
     streams: new Set(),
   };
   let changed = false;
-  for (const [name, envKey] of Object.entries(MAIN_USERS)) {
+  for (const [orig, envKey] of Object.entries(MAIN_USERS)) {
+    const name = Object.keys(db.users).find(n => n === orig || (db.users[n].aliases || []).includes(orig)) || orig;
     const pw = process.env[envKey];
-    if (pw && !checkPw(pw, db.users[name])) {
+    if (pw && !db.users[name]?.pwSet && !checkPw(pw, db.users[name])) {
       setPw(db, name, pw, true);
+      changed = true;
+    }
+    if (orig === ADMIN && db.users[name] && !db.users[name].admin) {
+      db.users[name].admin = true;
       changed = true;
     }
   }
@@ -129,7 +138,57 @@ export const db = globalThis.lernplanDb || (globalThis.lernplanDb = load());
 
 export function findUser(name: unknown) {
   const low = String(name || "").trim().toLowerCase();
-  return Object.keys(db.users).find(n => n.toLowerCase() === low) || null;
+  if (!low) return null;
+  const names = Object.keys(db.users);
+  return names.find(n => n.toLowerCase() === low) || names.find(n => (db.users[n].aliases || []).some(a => a.toLowerCase() === low)) || null;
+}
+
+export function isAdmin(name: string | null) {
+  return !!name && !!db.users[name]?.admin;
+}
+
+function saveAll() {
+  writeJson(USERS_FILE, db.users);
+  writeJson(STATE_FILE, db.state);
+  writeJson(SESSIONS_FILE, db.sessions);
+  writeJson(EVENTS_FILE, db.events);
+}
+
+export function changePw(name: string, pw: string) {
+  const u = db.users[name];
+  setPw(db, name, pw, !!u?.main);
+  db.users[name].pwSet = true;
+  writeJson(USERS_FILE, db.users);
+}
+
+export function renameUser(old: string, to: string) {
+  const u = db.users[old];
+  if (!u || old === to) return;
+  const aliases = Array.from(new Set([...(u.aliases || []), old])).filter(a => a.toLowerCase() !== to.toLowerCase());
+  delete db.users[old];
+  db.users[to] = { ...u, aliases };
+  if (db.state[old]) {
+    db.state[to] = db.state[old];
+    delete db.state[old];
+  }
+  for (const s of Object.values(db.sessions)) if (s.name === old) s.name = to;
+  for (const e of db.events) {
+    if (e.from === old) e.from = to;
+    if (e.to === old) e.to = to;
+  }
+  for (const c of db.streams) if (c.who === old) c.who = to;
+  saveAll();
+  broadcast("renamed", { from: old, to });
+}
+
+export function deleteUser(name: string) {
+  if (!db.users[name]) return;
+  delete db.users[name];
+  delete db.state[name];
+  for (const [t, s] of Object.entries(db.sessions)) if (s.name === name) delete db.sessions[t];
+  db.events = db.events.filter(e => e.from !== name && e.to !== name);
+  saveAll();
+  broadcast("removed", { who: name });
 }
 
 export function createUser(name: string, pw: string) {

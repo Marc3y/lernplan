@@ -24,6 +24,7 @@ export interface Progress {
   itr?: SubjectProgress;
   spi?: SubjectProgress;
   spir?: SubjectProgress;
+  ggk?: SubjectProgress;
 }
 
 export type View = HTMLElement & { _render?: () => void; _renderPartner?: () => void };

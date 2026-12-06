@@ -8,6 +8,7 @@ import { INF_DAYS, INF_LESSONS, INF_REVIEW, INF_TIPS, INF_REVIEW_TIPS, INF_EXAM,
 import { MAT_DAYS, MAT_LESSONS, MAT_REVIEW, MAT_TIPS, MAT_REVIEW_TIPS, MAT_EXAM, MAT_EXAM_TIPS, MAT_META } from "./data/mathe";
 import { IT_DAYS, IT_LESSONS, IT_REVIEW, IT_TIPS, IT_REVIEW_TIPS, IT_EXAM, IT_EXAM_TIPS, IT_META, ITR_DAYS, ITR_LESSONS, ITR_REVIEW, ITR_TIPS, ITR_REVIEW_TIPS, ITR_EXAM, ITR_EXAM_TIPS, ITR_META } from "./data/it";
 import { SPI_DAYS, SPI_LESSONS, SPI_REVIEW, SPI_TIPS, SPI_REVIEW_TIPS, SPI_EXAM, SPI_EXAM_TIPS, SPI_META, SPIR_DAYS, SPIR_LESSONS, SPIR_REVIEW, SPIR_TIPS, SPIR_REVIEW_TIPS, SPIR_EXAM, SPIR_EXAM_TIPS, SPIR_META } from "./data/spi";
+import { GGK_DAYS, GGK_LESSONS, GGK_REVIEW, GGK_TIPS, GGK_REVIEW_TIPS, GGK_EXAM, GGK_EXAM_TIPS, GGK_META } from "./data/ggk";
 import { WL_DAYS, WL_LESSONS, WL_REVIEW, WL_TIPS, WL_REVIEW_TIPS, WL_EXAM, WL_EXAM_TIPS, WL_META, WLA_DAYS, WLA_LESSONS, WLA_REVIEW, WLA_TIPS, WLA_REVIEW_TIPS, WLA_EXAM, WLA_EXAM_TIPS, WLA_META } from "./data/wirtschaft";
 import type { Progress, SubjectProgress, View, Unit, Solver, PersonRow, Day, ExamTask, Review, Lesson, CourseMeta } from "./types";
 
@@ -18,7 +19,7 @@ const WHO_KEY = "schwingungen15.who";
 const OLD_KEY = "schwingungen15.v1";
 const keyFor = p => "schwingungen15.v2." + p;
 const blankSub = (): SubjectProgress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [] });
-const blank = (): Progress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [], ts: 0, inf: blankSub(), mat: blankSub(), wl: blankSub(), wla: blankSub(), it: blankSub(), itr: blankSub(), spi: blankSub(), spir: blankSub() });
+const blank = (): Progress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [], ts: 0, inf: blankSub(), mat: blankSub(), wl: blankSub(), wla: blankSub(), it: blankSub(), itr: blankSub(), spi: blankSub(), spir: blankSub(), ggk: blankSub() });
 function fill(st): Progress {
   const out = Object.assign(blank(), st || {});
   out.inf = Object.assign(blankSub(), out.inf || {});
@@ -29,17 +30,18 @@ function fill(st): Progress {
   out.itr = Object.assign(blankSub(), out.itr || {});
   out.spi = Object.assign(blankSub(), out.spi || {});
   out.spir = Object.assign(blankSub(), out.spir || {});
+  out.ggk = Object.assign(blankSub(), out.ggk || {});
   return out;
 }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-type Subject = "phys" | "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir";
-type Course = "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir";
+type Subject = "phys" | "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk";
+type Course = "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk";
 const ALT: Partial<Record<Subject, Course>> = { wl: "wla", it: "itr", spi: "spir" };
 const PARENT: Partial<Record<Subject, Course>> = { wla: "wl", itr: "it", spir: "spi" };
 const ALT_LABEL: Partial<Record<Subject, string>> = { wla: "Gleiche Arbeit", itr: "2-Hour-Rush", spir: "2-Hour-Rush" };
-const KP: Record<Course, string> = { inf: "i", mat: "m", wl: "w", wla: "a", it: "t", itr: "r", spi: "s", spir: "q" };
+const KP: Record<Course, string> = { inf: "i", mat: "m", wl: "w", wla: "a", it: "t", itr: "r", spi: "s", spir: "q", ggk: "g" };
 const isAlt = () => !!PARENT[SUBJ];
 const baseS = (): Subject => PARENT[SUBJ] || SUBJ;
 const COURSES = {
@@ -52,8 +54,9 @@ const COURSES = {
   itr: { DAYS: ITR_DAYS, EXAM: ITR_EXAM, REVIEW: ITR_REVIEW, LESSONS: ITR_LESSONS, TIPS: ITR_TIPS, REVIEW_TIPS: ITR_REVIEW_TIPS, EXAM_TIPS: ITR_EXAM_TIPS },
   spi: { DAYS: SPI_DAYS, EXAM: SPI_EXAM, REVIEW: SPI_REVIEW, LESSONS: SPI_LESSONS, TIPS: SPI_TIPS, REVIEW_TIPS: SPI_REVIEW_TIPS, EXAM_TIPS: SPI_EXAM_TIPS },
   spir: { DAYS: SPIR_DAYS, EXAM: SPIR_EXAM, REVIEW: SPIR_REVIEW, LESSONS: SPIR_LESSONS, TIPS: SPIR_TIPS, REVIEW_TIPS: SPIR_REVIEW_TIPS, EXAM_TIPS: SPIR_EXAM_TIPS },
+  ggk: { DAYS: GGK_DAYS, EXAM: GGK_EXAM, REVIEW: GGK_REVIEW, LESSONS: GGK_LESSONS, TIPS: GGK_TIPS, REVIEW_TIPS: GGK_REVIEW_TIPS, EXAM_TIPS: GGK_EXAM_TIPS },
 };
-const COURSE_KEYS: Course[] = ["inf", "mat", "wl", "wla", "it", "itr", "spi", "spir"];
+const COURSE_KEYS: Course[] = ["inf", "mat", "wl", "wla", "it", "itr", "spi", "spir", "ggk"];
 const SUBJ_KEY = "schwingungen15.subj";
 let SUBJ: Subject = "phys";
 let DAYS: Day[], EXAM: ExamTask[], REVIEW: Record<number, Review>, LESSONS: Record<number, Lesson[]>, TIPS: Record<string, string>, REVIEW_TIPS: Record<string, string>, EXAM_TIPS: Record<string, string>;
@@ -62,7 +65,7 @@ function useCourse(s: Subject) {
   ({ DAYS, EXAM, REVIEW, LESSONS, TIPS, REVIEW_TIPS, EXAM_TIPS } = COURSES[s]);
 }
 const savedSubj = lsGet(SUBJ_KEY);
-useCourse(savedSubj === "inf" || savedSubj === "mat" || ["wl", "wla", "it", "itr", "spi", "spir"].includes(savedSubj) ? savedSubj as Subject : "phys");
+useCourse(savedSubj === "inf" || savedSubj === "mat" || ["wl", "wla", "it", "itr", "spi", "spir", "ggk"].includes(savedSubj) ? savedSubj as Subject : "phys");
 function loadLocal(p) {
   let raw = lsGet(keyFor(p));
   if (!raw && p === "Marcus") raw = lsGet(OLD_KEY);
@@ -322,7 +325,7 @@ window.addEventListener("error", ev => toast("Fehler: " + (ev.message || "unbeka
 window.addEventListener("unhandledrejection", ev => { const r = ev.reason; if (r && (r.code === "cancelled" || r.name === "AbortError")) return; });
 
 function makeNav() {
-  if (SUBJ !== "phys") return [["start", "Übersicht", "Ziel und Fortschritt"]].concat(DAYS.map(d => ["tag" + d.n, W() + " " + d.n, d.short])).concat([["klausur", "Probeklausur", MT().navExam], ["formeln", SUBJ === "wl" || SUBJ === "wla" ? "Merkblatt" : "Formeln", MT().formulasNav], ["fehler", "Fehlerheft", "Deine Fehler, ein Satz je Fehler"], ["regeln", "Spielregeln", "So holt ihr die Punkte"]]);
+  if (SUBJ !== "phys") return [["start", "Übersicht", "Ziel und Fortschritt"]].concat(DAYS.map(d => ["tag" + d.n, W() + " " + d.n, d.short])).concat([["klausur", "Probeklausur", MT().navExam], ["formeln", SUBJ === "wl" || SUBJ === "wla" || SUBJ === "ggk" ? "Merkblatt" : "Formeln", MT().formulasNav], ["fehler", "Fehlerheft", "Deine Fehler, ein Satz je Fehler"], ["regeln", "Spielregeln", "So holt ihr die Punkte"]]);
   return [["start", "Übersicht", "Countdown und Fortschritt"]].concat(DAYS.map(d => ["tag" + d.n, "Tag " + d.n, d.wd + " · " + d.short])).concat([["klausur", "Probeklausur", "90 min, 70 Punkte"], ["formeln", "Formeln", "Alles zum Auswendiglernen"], ["fehler", "Fehlerheft", "Deine Fehler, ein Satz je Fehler"], ["regeln", "Spielregeln", "So lernt ihr zu zweit"]]);
 }
 let NAV: string[][] = [];
@@ -957,7 +960,7 @@ const INF_META: CourseMeta = {
   sugs: ["Erklär mir das Perzeptron, als wäre ich in der 9. Klasse.", "Warum kann ein Perzeptron XOR nicht?", "Gib mir eine neue Aufgabe zur Trenngeraden mit Lösung zum Aufklappen.", "Frag mich die Aktivierungsfunktionen ab, eine Frage nach der anderen."],
   errExample: "„Bei der Trenngeraden das Minus vergessen“"
 };
-const META: Record<Course, CourseMeta> = { inf: INF_META, mat: MAT_META, wl: WL_META, wla: WLA_META, it: IT_META, itr: ITR_META, spi: SPI_META, spir: SPIR_META };
+const META: Record<Course, CourseMeta> = { inf: INF_META, mat: MAT_META, wl: WL_META, wla: WLA_META, it: IT_META, itr: ITR_META, spi: SPI_META, spir: SPIR_META, ggk: GGK_META };
 let sample = null, turns = [], ctl = null, busy = false;
 let aiOffText = "Der KI-Tutor läuft über Claude und funktioniert, wenn du die Seite in Claude geöffnet hast (claude.ai oder die Claude-App). Dafür brauchst du keinen API-Schlüssel. Beim ersten Frage-Klick fragt Claude einmal, ob die Seite deine Claude-Nutzung verwenden darf.";
 async function serverSample(input, opts) {
@@ -1499,7 +1502,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && ncOpen()
 
 function openTarget(n) {
   const view = n.view || "start";
-  const m = view.match(/^(inf|mat|wl|wla|it|itr|spi|spir):(.*)$/);
+  const m = view.match(/^(inf|mat|wl|wla|it|itr|spi|spir|ggk):(.*)$/);
   setSubject(m ? m[1] as Subject : "phys");
   go(m ? m[2] : view);
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1553,7 +1556,7 @@ function refreshPartnerMarks() {
 }
 
 function renderSubject() {
-  document.querySelectorAll<HTMLButtonElement>("#subjSeg button").forEach(b => { const on = b.dataset.subj === baseS(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  document.querySelectorAll<HTMLButtonElement>("#subjSeg button").forEach(b => { const on = b.dataset.subj === baseS(); b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); if (on) document.getElementById("subjCur").textContent = b.textContent; });
   document.getElementById("brandTxt").textContent = SUBJ !== "phys" ? MT().brand : "Schwingungen · 15";
   document.getElementById("topChip").innerHTML = SUBJ !== "phys" ? 'Ziel: <b id="cdTop">' + (isAlt() ? ALT_LABEL[SUBJ] : modeOf() === "gut" ? "Gute Note" : "15 Punkte") + '</b>' : 'Klausur in <b id="cdTop">' + Math.max(daysLeft(), 0) + ' Tagen</b>';
 }
@@ -1574,7 +1577,12 @@ function setMode(m: string) {
   buildNav();
   rebuildAll();
 }
-document.getElementById("subjSeg").addEventListener("click", ev => { const b = (ev.target as Element).closest<HTMLButtonElement>("button[data-subj]"); if (b && b.dataset.subj !== baseS()) setSubject(b.dataset.subj as Subject); });
+const subjBtn = document.getElementById("subjBtn"), subjMenu = document.getElementById("subjSeg");
+function subjOpen(o: boolean) { subjMenu.classList.toggle("open", o); subjMenu.setAttribute("aria-hidden", o ? "false" : "true"); subjBtn.setAttribute("aria-expanded", o ? "true" : "false"); }
+subjBtn.addEventListener("click", ev => { ev.stopPropagation(); subjOpen(!subjMenu.classList.contains("open")); });
+document.addEventListener("click", ev => { if (subjMenu.classList.contains("open") && !(ev.target as Element).closest(".subjdd")) subjOpen(false); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && subjMenu.classList.contains("open")) { subjOpen(false); subjBtn.focus(); } });
+subjMenu.addEventListener("click", ev => { const b = (ev.target as Element).closest<HTMLButtonElement>("button[data-subj]"); if (!b) return; subjOpen(false); if (b.dataset.subj !== baseS()) setSubject(b.dataset.subj as Subject); });
 NAV = makeNav();
 renderSubject();
 buildNav();

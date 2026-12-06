@@ -603,7 +603,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
   .drawer, .drawer.open { transform: none !important; filter: none !important; transition: opacity 200ms ease, visibility 0s linear 200ms; }
   .drawer.open { transition: opacity 200ms ease, visibility 0s; }
   .fab.away { transform: none; }
-  .acct-menu, .acct-menu.open, .picker-card, .toast, .calc, .calc.open, .ncenter, .ncenter.open { transform: none !important; }
+  .acct-menu, .acct-menu.open, .subj-menu, .subj-menu.open, .picker-card, .toast, .calc, .calc.open, .ncenter, .ncenter.open { transform: none !important; }
   .ntoast, .ntoast.show { transform: translate(-50%, 0) !important; }
   .calc { filter: none !important; }
   .toast { transform: translate(-50%, 0) !important; }
@@ -616,8 +616,19 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 @media (prefers-contrast: more) {
   .card, .blocks, .ex, .vid, .note, .cal > * { box-shadow: inset 0 0 0 1px var(--ink); }
 }
-.subj { flex: none; width: 500px; grid-template-columns: repeat(6, 1fr); }
-.subj .sh { display: none; }
+.subjdd { position: relative; flex: none; }
+.subj-btn { display: inline-flex; align-items: center; gap: 8px; border: 0; background: var(--fill); border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; font-weight: 600; font-size: 14.5px; color: var(--ink); transition: transform 160ms var(--spring), background-color 160ms ease; }
+.subj-btn:hover { background: color-mix(in srgb, var(--fill) 100%, var(--accent) 8%); }
+.subj-btn:active { transform: scale(0.96); }
+.subj-btn svg { width: 11px; height: 8px; color: var(--muted); transition: transform 200ms ease; }
+.subj-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.subj-menu { position: absolute; left: 0; top: calc(100% + 8px); width: 200px; background: var(--menu-solid); backdrop-filter: saturate(180%) blur(30px); -webkit-backdrop-filter: saturate(180%) blur(30px); border-radius: 14px; box-shadow: var(--sheet-shadow); padding: 6px; z-index: 60; transform-origin: 0 0; display: flex; flex-direction: column;
+  opacity: 0; transform: scale(0.85); visibility: hidden; pointer-events: none; transition: transform 240ms var(--spring), opacity 140ms ease, visibility 0s linear 240ms; }
+.subj-menu.open { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: transform 300ms var(--spring), opacity 120ms ease, visibility 0s; }
+.subj-menu button { display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; text-align: left; cursor: pointer; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); }
+.subj-menu button:hover { background: var(--fill); }
+.subj-menu button.on { font-weight: 700; color: var(--accent); }
+.subj-menu button.on::after { content: "✓"; font-size: 14px; }
 .goal-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .goal-pick.g3 { grid-template-columns: repeat(3, 1fr); }
 .goal-opt { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 0; border-radius: 14px; padding: 14px 16px; background: var(--fill); color: var(--ink); cursor: pointer; font: inherit; transition: background-color 200ms ease, transform 160ms var(--spring); }
@@ -629,10 +640,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-event
 .code { font-family: var(--f-mono); font-size: 13.5px; line-height: 1.5; background: var(--surface-2); border-radius: 10px; padding: 11px 13px; margin: 6px 0; overflow-x: auto; white-space: pre; letter-spacing: 0; }
 @media (max-width: 700px) {
   #brandTxt { display: none; }
-  .subj { width: 246px; }
-  .subj button { padding: 6px 0; font-size: 11.5px; }
-  .subj .lg { display: none; }
-  .subj .sh { display: inline; }
+  .subj-btn { padding: 6px 12px; font-size: 14px; }
   .goal-pick, .goal-pick.g3 { grid-template-columns: 1fr; }
 }
 .cv { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.15; font-size: 0.92em; padding: 1px 6px; margin: 1px 2px; border-left: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 7px; font-variant-numeric: tabular-nums; }

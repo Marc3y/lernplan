@@ -7,6 +7,7 @@ export interface SubjectProgress {
   f: { d: string; t: string }[];
   mode?: string;
   ai?: Record<string, AiExercise[]>;
+  bc?: Record<string, { a: Record<string, string>; c?: Record<string, number>; best?: number; s?: number }>;
 }
 
 export interface Progress {

@@ -8,7 +8,7 @@ import { INF_DAYS, INF_LESSONS, INF_REVIEW, INF_TIPS, INF_REVIEW_TIPS, INF_EXAM,
 import { MAT_DAYS, MAT_LESSONS, MAT_REVIEW, MAT_TIPS, MAT_REVIEW_TIPS, MAT_EXAM, MAT_EXAM_TIPS, MAT_META } from "./data/mathe";
 import { IT_DAYS, IT_LESSONS, IT_REVIEW, IT_TIPS, IT_REVIEW_TIPS, IT_EXAM, IT_EXAM_TIPS, IT_META, ITR_DAYS, ITR_LESSONS, ITR_REVIEW, ITR_TIPS, ITR_REVIEW_TIPS, ITR_EXAM, ITR_EXAM_TIPS, ITR_META } from "./data/it";
 import { SPI_DAYS, SPI_LESSONS, SPI_REVIEW, SPI_TIPS, SPI_REVIEW_TIPS, SPI_EXAM, SPI_EXAM_TIPS, SPI_META, SPIR_DAYS, SPIR_LESSONS, SPIR_REVIEW, SPIR_TIPS, SPIR_REVIEW_TIPS, SPIR_EXAM, SPIR_EXAM_TIPS, SPIR_META } from "./data/spi";
-import { GGK_DAYS, GGK_LESSONS, GGK_REVIEW, GGK_TIPS, GGK_REVIEW_TIPS, GGK_EXAM, GGK_EXAM_TIPS, GGK_META } from "./data/ggk";
+import { GGK_DAYS, GGK_LESSONS, GGK_REVIEW, GGK_TIPS, GGK_REVIEW_TIPS, GGK_EXAM, GGK_EXAM_TIPS, GGK_META, GGK_CHECK } from "./data/ggk";
 import { WL_DAYS, WL_LESSONS, WL_REVIEW, WL_TIPS, WL_REVIEW_TIPS, WL_EXAM, WL_EXAM_TIPS, WL_META, WLA_DAYS, WLA_LESSONS, WLA_REVIEW, WLA_TIPS, WLA_REVIEW_TIPS, WLA_EXAM, WLA_EXAM_TIPS, WLA_META } from "./data/wirtschaft";
 import type { AiExercise, Progress, SubjectProgress, View, Unit, Solver, PersonRow, Day, ExamTask, Review, Lesson, CourseMeta } from "./types";
 
@@ -54,15 +54,17 @@ const COURSES = {
   itr: { DAYS: ITR_DAYS, EXAM: ITR_EXAM, REVIEW: ITR_REVIEW, LESSONS: ITR_LESSONS, TIPS: ITR_TIPS, REVIEW_TIPS: ITR_REVIEW_TIPS, EXAM_TIPS: ITR_EXAM_TIPS },
   spi: { DAYS: SPI_DAYS, EXAM: SPI_EXAM, REVIEW: SPI_REVIEW, LESSONS: SPI_LESSONS, TIPS: SPI_TIPS, REVIEW_TIPS: SPI_REVIEW_TIPS, EXAM_TIPS: SPI_EXAM_TIPS },
   spir: { DAYS: SPIR_DAYS, EXAM: SPIR_EXAM, REVIEW: SPIR_REVIEW, LESSONS: SPIR_LESSONS, TIPS: SPIR_TIPS, REVIEW_TIPS: SPIR_REVIEW_TIPS, EXAM_TIPS: SPIR_EXAM_TIPS },
-  ggk: { DAYS: GGK_DAYS, EXAM: GGK_EXAM, REVIEW: GGK_REVIEW, LESSONS: GGK_LESSONS, TIPS: GGK_TIPS, REVIEW_TIPS: GGK_REVIEW_TIPS, EXAM_TIPS: GGK_EXAM_TIPS },
+  ggk: { DAYS: GGK_DAYS, EXAM: GGK_EXAM, REVIEW: GGK_REVIEW, LESSONS: GGK_LESSONS, TIPS: GGK_TIPS, REVIEW_TIPS: GGK_REVIEW_TIPS, EXAM_TIPS: GGK_EXAM_TIPS, CHECK: GGK_CHECK },
 };
 const COURSE_KEYS: Course[] = ["inf", "mat", "wl", "wla", "it", "itr", "spi", "spir", "ggk"];
 const SUBJ_KEY = "schwingungen15.subj";
 let SUBJ: Subject = "phys";
 let DAYS: Day[], EXAM: ExamTask[], REVIEW: Record<number, Review>, LESSONS: Record<number, Lesson[]>, TIPS: Record<string, string>, REVIEW_TIPS: Record<string, string>, EXAM_TIPS: Record<string, string>;
+let CHECK: Record<number, any[]> = {};
 function useCourse(s: Subject) {
   SUBJ = s;
   ({ DAYS, EXAM, REVIEW, LESSONS, TIPS, REVIEW_TIPS, EXAM_TIPS } = COURSES[s]);
+  CHECK = (COURSES[s] as { CHECK?: Record<number, any[]> }).CHECK || {};
 }
 const savedSubj = lsGet(SUBJ_KEY);
 useCourse(savedSubj === "inf" || savedSubj === "mat" || ["wl", "wla", "it", "itr", "spi", "spir", "ggk"].includes(savedSubj) ? savedSubj as Subject : "phys");
@@ -543,7 +545,14 @@ function viewDay(d) {
   head.innerHTML = '<div class="meta"><span class="eyebrow">' + W() + ' ' + d.n + ' von ' + DAYS.length + (SUBJ !== "phys" ? ' · ' + mins + ' Minuten' + (isAlt() ? ' · ' + ALT_LABEL[SUBJ] : modeOf() === "gut" ? ' · Gute Note: nur das Wichtigste' : ' · 15 Punkte: alles') : ' · ' + d.wd + ' · 3 Stunden') + '</span></div><h1>' + d.title + '</h1><p class="lede"><b>Ziel:</b> ' + d.goal + '</p><div class="prog" style="margin-top:6px"><i id="dp' + d.n + '"></i></div><span class="mono" style="font-size:13px;color:var(--muted)" id="dpt' + d.n + '"></span>';
   const jump = el("button", "btn rev-jump", "Zur Wiederholung"); jump.type = "button"; jump.id = "revJump" + d.n;
   jump.addEventListener("click", () => { const t = document.getElementById("rev" + d.n); if (t) t.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" }); });
-  head.appendChild(jump);
+  const jumps = el("div", "day-jumps"); jumps.appendChild(jump);
+  if (CHECK[d.n]) {
+    const bj = el("button", "btn rev-jump", "Zum großen Check"); bj.type = "button"; bj.id = "bcJump" + d.n;
+    bj.addEventListener("click", () => { const t = document.getElementById("bc" + d.n); if (t) t.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" }); });
+    if (bcMastered(d.n)) { bj.textContent = "Großer Check geschafft ✓"; bj.classList.add("ok"); }
+    jumps.appendChild(bj);
+  }
+  head.appendChild(jumps);
   v.appendChild(head);
   v.appendChild(viewLessons(d));
 
@@ -603,6 +612,7 @@ function viewDay(d) {
   sc.appendChild(cl); v.appendChild(sc);
 
   v.appendChild(viewReview(d));
+  if (CHECK[d.n]) v.appendChild(viewBigCheck(d));
   if (reviewDone(d)) { jump.textContent = "Wiederholung geschafft ✓"; jump.classList.add("ok"); }
 
   const pg = el("div", "pager");
@@ -690,6 +700,114 @@ function viewReview(d) {
     update();
   };
   sec.addEventListener("click", ev => { if ((ev.target as Element).closest("[data-rev-reset]")) { r.q.forEach((_, i) => { delete mine().r[d.n + "." + i]; }); save(); render(); } });
+  render();
+  return sec;
+}
+type BcState = { a: Record<string, string>; c?: Record<string, number>; best?: number; s?: number };
+const bcHash = (str: string) => { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const fmtPts = (x: number) => String(x).replace(".", ",");
+const bcNeed = (n: number) => Math.ceil((CHECK[n] || []).length * 0.8);
+function bcState(n: number): BcState {
+  const m = mine(); if (!m.bc) m.bc = {};
+  if (!m.bc[n]) m.bc[n] = { a: {}, c: {}, s: 1 };
+  if (!m.bc[n].c) m.bc[n].c = {};
+  return m.bc[n];
+}
+function bcScore(n: number, st?: SubjectProgress) {
+  const b = (st || mine()).bc?.[n], qs = CHECK[n] || [];
+  let pts = 0, done = 0;
+  if (b) qs.forEach((_, i) => { const v = b.a[i]; if (!v) return; done++; pts += v === "ok" ? 1 : v === "half" ? 0.5 : 0; });
+  return { pts, done, tot: qs.length };
+}
+function bcMastered(n: number, st?: SubjectProgress) { const b = (st || mine()).bc?.[n]; return !!b && !!CHECK[n] && (b.best || 0) >= bcNeed(n); }
+function viewBigCheck(d) {
+  const qs = CHECK[d.n], need = bcNeed(d.n);
+  const sec = el("section", "card rev bc"); sec.id = "bc" + d.n;
+  sec.innerHTML = '<h2>Großer Check <span class="cnt">' + qs.length + ' Fragen, etwa 20 Minuten</span></h2><p class="rev-sub">Hier siehst du, ob du den Teil wirklich kannst. Ohne Zettel und ohne Tipps. Bei Auswahlfragen zählt nur der erste Klick. Offene Fragen erst selbst beantworten, dann mit der Musterlösung vergleichen und ehrlich bewerten. Ab ' + need + ' von ' + qs.length + ' Punkten sitzt der Teil.</p>';
+  const bar = el("div", "bc-bar"); bar.innerHTML = '<div class="prog"><i></i></div><span class="mono"></span>'; sec.appendChild(bar);
+  const list = el("div", "rev-qs"); sec.appendChild(list);
+  const res = el("div", "bc-res"); res.setAttribute("aria-live", "polite"); res.hidden = true; sec.appendChild(res);
+  const drafts: Record<number, string> = {};
+  const update = () => {
+    const st = bcState(d.n), sc = bcScore(d.n);
+    (bar.querySelector("i") as HTMLElement).style.width = (sc.done / sc.tot * 100) + "%";
+    bar.querySelector("span").textContent = sc.done + " von " + sc.tot + " beantwortet · " + fmtPts(sc.pts) + " Punkte" + (st.best != null ? " · Bestwert " + fmtPts(st.best) : "");
+    const ok = bcMastered(d.n);
+    sec.classList.toggle("done", ok);
+    const jb = document.getElementById("bcJump" + d.n); if (jb) { jb.textContent = ok ? "Großer Check geschafft ✓" : "Zum großen Check"; jb.classList.toggle("ok", ok); }
+    if (sc.done < sc.tot) { res.hidden = true; return; }
+    res.hidden = false;
+    const pass = sc.pts >= need;
+    const weak = [...new Set(qs.map((q, i) => st.a[i] !== "ok" ? q.g : "").filter(Boolean))] as string[];
+    res.className = "bc-res " + (pass ? "pass" : "fail");
+    res.innerHTML = '<div class="bc-head"><div class="bc-score"><b>' + fmtPts(sc.pts) + '</b><span>von ' + sc.tot + '</span></div><div class="bc-txt"><b>' + (pass ? "Sitzt. Du kannst diesen Teil." : "Noch nicht sicher.") + '</b> ' + (pass ? (weak.length ? "Schau trotzdem nochmal kurz in diese Themen:" : "Alles richtig.") : "Du brauchst " + need + " Punkte. Wiederhole diese Themen und mach den Check dann nochmal:") + '</div></div>';
+    if (weak.length) {
+      const row = el("div", "bc-weak");
+      weak.forEach(g => {
+        const li = (LESSONS[d.n] || []).findIndex(l => l.g === g);
+        if (li < 0) { row.appendChild(el("span", "ex-chip", g)); return; }
+        const b = el("button", "ex-chip"); b.type = "button"; b.textContent = g + " öffnen"; b.addEventListener("click", () => openLesson(d, li)); row.appendChild(b);
+      });
+      res.appendChild(row);
+    }
+    const act = el("div", "row");
+    if (pass) act.innerHTML = d.n < DAYS.length ? '<button type="button" class="cta" data-go="tag' + (d.n + 1) + '">Weiter mit ' + W() + ' ' + (d.n + 1) + '</button>' : '<button type="button" class="cta" data-go="klausur">Zur Probeklausur</button>';
+    const again = el("button", "btn ghost", "Nochmal, neu gemischt"); again.type = "button";
+    again.addEventListener("click", () => { st.a = {}; st.c = {}; st.s = (st.s || 1) + 1; save(); render(); sec.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" }); });
+    act.appendChild(again); res.appendChild(act);
+  };
+  const commit = () => {
+    const st = bcState(d.n), sc = bcScore(d.n);
+    if (sc.done === sc.tot) st.best = Math.max(st.best || 0, sc.pts);
+    save(); update();
+  };
+  const render = () => {
+    const st = bcState(d.n); list.innerHTML = "";
+    const order = qs.map((_, i) => i).sort((x, y) => bcHash(d.n + "|" + st.s + "|" + x) - bcHash(d.n + "|" + st.s + "|" + y));
+    order.forEach((i, pos) => {
+      const q = qs[i], c = el("div", "rev-q bc-q");
+      c.innerHTML = '<div class="rev-t"><span class="n">' + (pos + 1) + '</span><div class="qt">' + q.q + '</div><span class="bc-kind">' + (q.t === "rev" ? "offen" : "Auswahl") + '</span></div>';
+      const fb = el("div", "fb"); fb.hidden = true;
+      const mark = () => { const v = st.a[i]; c.classList.remove("ok", "half", "bad"); if (v) c.classList.add(v); };
+      if (q.t === "mc") {
+        const o = el("div", "opts");
+        const lock = () => {
+          o.classList.add("locked");
+          o.querySelectorAll<HTMLButtonElement>(".opt").forEach(b => { b.disabled = true; const j = +b.dataset.j; b.classList.toggle("right", j === q.a); b.classList.toggle("wrong", j === st.c[i] && j !== q.a); });
+          fb.hidden = false;
+          if (st.a[i] === "ok") { fb.className = "fb good"; fb.innerHTML = "<b>Richtig.</b> " + q.s; }
+          else { fb.className = "fb bad"; fb.innerHTML = "<b>Falsch.</b> Richtig ist: " + q.o[q.a] + ". " + q.s; }
+          mark();
+        };
+        q.o.map((_, j) => j).sort((x, y) => bcHash(d.n + "|" + st.s + "|" + i + "|" + x) - bcHash(d.n + "|" + st.s + "|" + i + "|" + y)).forEach(j => {
+          const b = el("button", "opt", q.o[j]); b.type = "button"; b.dataset.j = String(j);
+          b.addEventListener("click", () => { if (st.a[i]) return; st.a[i] = j === q.a ? "ok" : "bad"; st.c[i] = j; lock(); commit(); });
+          o.appendChild(b);
+        });
+        c.appendChild(o);
+        if (st.a[i]) lock();
+      } else {
+        const ta = el("textarea", "bc-ta") as HTMLTextAreaElement; ta.rows = 4; ta.placeholder = "Deine Antwort, Stichpunkte reichen"; ta.value = drafts[i] || ""; ta.setAttribute("aria-label", "Deine Antwort");
+        ta.addEventListener("input", () => { drafts[i] = ta.value; });
+        const show = el("button", "btn", "Musterlösung zeigen"); show.type = "button";
+        const sol = el("div", "bc-sol", "<b>Musterlösung</b>" + q.s); sol.hidden = true;
+        const grade = el("div", "bc-grade"); grade.hidden = true;
+        grade.innerHTML = '<span>Wie viel davon hattest du?</span><div class="row"><button type="button" class="btn" data-v="ok">Hatte ich (1)</button><button type="button" class="btn" data-v="half">Teilweise (½)</button><button type="button" class="btn" data-v="bad">Fehlte (0)</button></div>';
+        const lockGrade = () => { grade.querySelectorAll<HTMLButtonElement>("[data-v]").forEach(b => { b.disabled = true; b.classList.toggle("sel", b.dataset.v === st.a[i]); }); mark(); };
+        const open = () => { sol.hidden = false; grade.hidden = false; show.hidden = true; fb.hidden = true; };
+        show.addEventListener("click", () => {
+          if (!ta.value.trim() && show.dataset.warned !== "1") { show.dataset.warned = "1"; fb.hidden = false; fb.className = "fb info"; fb.textContent = "Schreib erst deine eigene Antwort. Nochmal klicken zeigt die Lösung trotzdem."; return; }
+          open();
+        });
+        grade.addEventListener("click", ev => { const b = (ev.target as Element).closest<HTMLButtonElement>("[data-v]"); if (!b || st.a[i]) return; st.a[i] = b.dataset.v; lockGrade(); commit(); });
+        c.appendChild(ta); const r = el("div", "row"); r.appendChild(show); c.appendChild(r); c.appendChild(sol); c.appendChild(grade);
+        if (st.a[i]) { open(); lockGrade(); }
+      }
+      c.appendChild(fb);
+      list.appendChild(c);
+    });
+    update();
+  };
   render();
   return sec;
 }
@@ -1895,6 +2013,11 @@ function diffEvents(a, b, kp = "", tp = "", vp = "") {
     const ra = reviewDone(d, a), rb = reviewDone(d, b);
     if (rb && !ra) ev.push({ key: kp + "rev:" + d.n, type: "check", text: tp + me + " hat die Wiederholung von " + W() + " " + d.n + " geschafft.", view: vp + "tag" + d.n, anchor: "rev" + d.n });
     if (ra && !rb) ev.push({ key: kp + "rev:" + d.n, remove: true });
+    if (CHECK[d.n]) {
+      const ba = bcMastered(d.n, a), bb = bcMastered(d.n, b);
+      if (bb && !ba) ev.push({ key: kp + "bc:" + d.n, type: "check", text: tp + me + " hat den großen Check von " + W() + " " + d.n + " bestanden (" + fmtPts(b.bc[d.n].best) + " von " + CHECK[d.n].length + " Punkten).", view: vp + "tag" + d.n, anchor: "bc" + d.n });
+      if (ba && !bb) ev.push({ key: kp + "bc:" + d.n, remove: true });
+    }
   });
   const oa = allStats(a).pct, ob = allStats(b).pct;
   [25, 50, 75, 100].forEach(m => { if (ob >= m && oa < m) ev.push({ key: kp + "ms:" + m, type: "milestone", text: tp + me + " hat " + m + " % vom ganzen Lernplan geschafft.", view: vp + "start", anchor: "duo" }); });

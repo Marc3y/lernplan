@@ -1179,7 +1179,7 @@ function viewVocabTest(t) {
   const s1 = el("div", "vt-sec");
   s1.innerHTML = '<h3>1. Name the corresponding collocation of Ch. 6</h3>';
   const cg = el("div", "vt-coll");
-  t.coll.forEach(([w, a], i) => { const r = el("div", "vt-cr"); r.innerHTML = '<span>' + String.fromCharCode(97 + i) + ') ' + w + ' –</span>'; r.appendChild(mkInp("c" + i, [a], "wide", 24)); cg.appendChild(r); });
+  t.coll.forEach(([w, a], i) => { const r = el("div", "vt-cr"); r.innerHTML = '<span>' + String.fromCharCode(97 + i) + ') ' + w + ' –</span>'; r.appendChild(mkInp("c" + i, a.split("|"), "wide", 24)); cg.appendChild(r); });
   s1.appendChild(cg); s1.appendChild(el("div", "vt-pts", '<span class="vt-p1">___</span> / ' + t.coll.length + ' cr'));
   paper.appendChild(s1);
   const s2 = el("div", "vt-sec");

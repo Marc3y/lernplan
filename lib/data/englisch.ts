@@ -64,6 +64,78 @@ export const EN_TESTS: VocabTest[] = [
     ["f", "This [[put pressure on::jmdn. unter Druck setzen]] the rail company. Unions also [[provide legal assistance::Rechtshilfe bieten]] for members who have problems at work."],
     ["g", "In addition, they [[lobby::auf jmdn. Einfluss nehmen]] the government to improve [[employment legislation::Arbeitsgesetzgebung/-gesetze]] and to raise the [[minimum wage::Mindestlohn]]."],
     ["h", "Although union membership has [[declined::hier: abnehmen]] in recent years, unions still play an important role in [[protecting::jmdn. schützen]] workers, especially [[blue-collar workers::Arbeiter(in)]] whose jobs are at risk when companies [[rationalize|rationalise|cut jobs::hier: Stellen abbauen]]."]
+   ] },
+ { n: 5, title: "From craft to computer",
+   coll: [["work", "to work to rule"], ["be", "to be on strike"], ["collaborate", "to collaborate on sth"], ["outsource", "to outsource a task|to outsource sth"]],
+   paras: [
+    ["a", "Before [[industrialization|industrialisation::Industrialisierung]], almost everything was made by hand. Every [[craft::Handwerk, Gewerbe]] needed simple [[hand tools::Werkzeug (das man in der Hand hält)]] and a lot of patience."],
+    ["b", "The new factories brought a wider [[distribution::Verteilung]] of [[wealth::Wohlstand]], although many workers still lived in [[poverty::Armut]]."],
+    ["c", "International [[trade::Handel]] grew quickly, and Britain exported huge amounts of [[textiles::Textilien]]. It was a time of great social and [[economic::wirtschaftlich]] change."],
+    ["d", "In the 20th century, Henry Ford produced his famous [[automobiles|automobile|cars::Auto]] on [[assembly lines::Fließband]], where one foreman had to [[supervise::jmdn./etw. überwachen]] dozens of workers."],
+    ["e", "Modern [[automation::Automatisierung]] goes even further. Robots and other [[automatic devices::automatisches Gerät]] work day and night, and a broken robot can be swapped for a [[replacement::Ersatz, Vertretung]] within minutes."],
+    ["f", "Factories can now [[deliver::(jmdm.) etw. liefern]] their products to [[consumers::Verbraucher(in)]] within days, and their quick [[reaction::Reaktion]] to new trends is a big advantage."],
+    ["g", "For the companies, the [[result::Ergebnis]] is higher production and a [[reduction::Verringerung]] of costs. To save even more money, many firms [[rationalize|rationalise|cut jobs::hier: Stellen abbauen]]."],
+    ["h", "Workers whose skills have become [[redundant::hier: überflüssig]] are often [[laid off|made redundant::jmdn. entlassen]]. This, [[in turn::wiederum]], leads to higher [[unemployment::Arbeitslosigkeit]], so many people have to [[retrain::sich umschulen lassen]]."]
+   ] },
+ { n: 6, title: "Working from home",
+   coll: [["be made", "to be made redundant"], ["put", "to put pressure on sb"], ["rely", "to rely on sb to do sth|to rely on sb"], ["deliver", "to deliver sth to sb|to deliver sth"]],
+   paras: [
+    ["a", "Lisa has been [[employed::jmdn. beschäftigen]] as an [[employee::Arbeitnehmer(in)]] at an insurance company for ten years. She has built her whole [[career::Karriere]] there."],
+    ["b", "Her husband is a [[blue-collar worker::Arbeiter(in)]] in a car factory, while Lisa is a typical [[white-collar worker::Angestellte(r)]]."],
+    ["c", "Since the pandemic, [[teleworking::Telearbeit]] has [[transformed::etw. verwandeln, etw. verändern]] her daily routine. There has been a huge [[growth::Wachstum (von/an etw.)]] in the number of people who work from home."],
+    ["d", "When their baby was born, her husband went on [[paternity leave|parental leave::(in) Elternzeit (sein)]] for two months, and Lisa started to [[work part-time::Teilzeit arbeiten]]. Now she wants to [[work full-time::Vollzeit arbeiten]] again."],
+    ["e", "Her flexible [[working hours|hours::Arbeitszeit]] are one of the biggest [[benefits|advantages::Vorteil]] of working from home."],
+    ["f", "However, she misses chatting with her [[colleagues::Kollege, Kollegin]] and finds it difficult to [[switch off::abschalten]] in the evening, because her boss can always reach her on her [[cell phone|mobile phone|mobile|cellular phone::Handy, Mobiltelefon]]."],
+    ["g", "Her company [[promotes::etw. fördern]] teleworking because the [[job market::Arbeitsmarkt]] is so [[competitive::hier: von Konkurrenzdenken geprägt]] that it has to offer attractive conditions. Of course, [[computer literacy::Computerkenntnisse]] is a [[basic requirement::Grundvoraussetzung]]."],
+    ["h", "Lisa has never been [[disloyal to::illoyal gegenüber jmdm. sein]] her [[employer::Arbeitgeber(in)]], and she feels that the advantages clearly [[outweigh::gegenüber etw. überwiegen]] the disadvantages. Still, she sometimes wonders whether she should [[hand in her notice::kündigen]] and look for a job with more [[job security::sicherer Arbeitsplatz]]."]
+   ] },
+ { n: 7, title: "Going freelance",
+   coll: [["be disloyal", "to be disloyal to sb"], ["provide", "to provide legal assistance"], ["lay", "to lay sb off"], ["hand in", "to hand in one's notice"]],
+   paras: [
+    ["a", "Tom worked for a big media company until it decided to [[downsize::verkleinern]]. Like many others, he [[was made redundant::hier: den Arbeitsplatz verlieren]], but he received a generous [[severance package::Abfindungsabkommen]]."],
+    ["b", "Instead of looking for a new job, he decided to [[go freelance::freiberuflich tätig werden]]. Today he is a successful [[freelancer::Freiberufler(in)]] and works as a [[subcontractor::Subunternehmer(in)]] for several agencies."],
+    ["c", "Many firms now [[outsource::eine Aufgabe nach außen vergeben]] their design work, because they do not want to pay [[welfare contributions::Sozialabgaben]] and other [[overheads::laufende Betriebskosten]]."],
+    ["d", "Tom earns more than his old [[salary::Gehalt]], but he has no [[paid sick leave::bezahlte Krankheitstage]], and he has to save for his old age himself because there is no [[company pension plan::betriebliche Altersvorsorge]]."],
+    ["e", "Still, he finds his work very [[rewarding::befriedigend]]. For him, the greatest [[reward::Belohnung]] is the freedom to choose his own projects, and his [[job satisfaction::Zufriedenheit mit der Arbeit]] is high."],
+    ["f", "Last year he and two friends [[set up a business::ein Geschäft gründen]] together. They [[rent::etw. mieten]] a small office and share [[resources::hier: Betriebsmittel]] like printers and photocopiers."],
+    ["g", "They often [[collaborate on::bei etw. zusammenarbeiten]] bigger projects, and every new [[contract::Vertrag]] is checked carefully. Their clients [[rely on::sich darauf verlassen, dass jmd. etw. tut]] them to finish on time."],
+    ["h", "Big companies, on the other hand, suffer from a [[shortage of skilled workers::Fachkräftemangel]]. They try to attract staff with [[perks|benefits::Vorteil]] such as [[onsite childcare::Kinderbetreuung vor Ort]] or a paid [[sabbatical::Sabbatjahr, Sabbatical]] after five years, and they expect loyalty [[in return::dafür, als Gegenleistung]]."]
+   ] },
+ { n: 8, title: "A strike at the factory",
+   coll: [["switch", "to switch off"], ["interact", "to interact with sb"], ["react", "to react to sth"], ["set up", "to set up a business"]],
+   paras: [
+    ["a", "Last spring the workers at a car parts factory near Stuttgart, most of them [[blue-collar workers::Arbeiter(in)]], were angry. Their [[employer::Arbeitgeber(in)]] wanted to [[rationalize|rationalise|cut jobs::hier: Stellen abbauen]] and [[lay off|make redundant::jmdn. entlassen]] 200 people."],
+    ["b", "The [[trade union|labor union|labour union::Gewerkschaft]] immediately began to [[negotiate with::(mit jmdm.) verhandeln]] the management [[on behalf of::im Interesse von jmdm.]] its members."],
+    ["c", "It demanded a fair [[severance package::Abfindungsabkommen]] for everyone who lost their job and better [[overtime rates::Überstundentarif(e)]] for those who stayed."],
+    ["d", "When the talks failed, the union [[took collective action::kollektive Maßnahmen ergreifen]]. First the workers [[worked to rule::Dienst nach Vorschrift machen]], and then they went on [[strike::Streik]]."],
+    ["e", "For two weeks the whole factory [[was on strike::streiken]]. The [[industrial action::Arbeitskampfmaßnahmen]] [[put pressure on::jmdn. unter Druck setzen]] the company, because important customers were waiting for their parts."],
+    ["f", "Finally, a judge was asked to [[mediate in the dispute|mediate in a dispute::in einem Streit vermitteln]]. The union also [[provided legal assistance::Rechtshilfe bieten]] for workers who complained about [[unfair dismissal::ungerechtfertigte Entlassung]]."],
+    ["g", "An [[individual::Einzelperson]] worker would have had little power, but together they fought against [[injustice in the workplace::Ungerechtigkeit am Arbeitsplatz]]. The union also [[lobbies::auf jmdn. Einfluss nehmen]] politicians to change [[employment legislation::Arbeitsgesetzgebung/-gesetze]]."],
+    ["h", "In the end, the number of job losses was [[reduced::etw. verringern]] to 80, and [[wages|pay::Lohn]] were raised by three percent. Although union membership has [[declined::hier: abnehmen]] in recent years, many workers now see that unions still [[protect::jmdn. schützen]] them."]
+   ] },
+ { n: 9, title: "Nah am Buchtext S. 74: Industrialization and automation",
+   coll: [["take", "to take collective action"], ["put", "to put pressure on sb"], ["work", "to work to rule"], ["mediate", "to mediate in a dispute"]],
+   paras: [
+    ["a", "Before [[industrialization|industrialisation::Industrialisierung]], most people worked in [[agriculture::Landwirtschaft]], and traditional [[crafts::Handwerk, Gewerbe]] were done at home with the help of [[manual skills::handwerkliche Fertigkeit]] and simple tools."],
+    ["b", "Between 1760 and 1840, the Industrial Revolution changed Britain from an [[agrarian society::Agrargesellschaft]] into a society dominated by industry, [[mechanization|mechanisation::Mechanisierung, Technisierung]] and [[mass production::Massenproduktion]]."],
+    ["c", "This period of great social, technological and economic change [[resulted in::zu etw. führen]] a wider [[distribution::Verteilung]] of [[wealth::Wohlstand]] and more international trade."],
+    ["d", "Machines produced [[textiles::Textilien]] and other [[goods::Waren]] more quickly, and people moved to the towns to [[operate the machines|operate machines::eine Maschine bedienen]]. There was no [[minimum wage::Mindestlohn]], however, and working conditions were often dangerous."],
+    ["e", "In the 20th century, [[automation::Automatisierung]] began to [[replace::jmdn./etw. ersetzen]] humans in the [[manufacturing process::Herstellungsprozess]], starting with automatic devices on the [[assembly lines::Fließband]] of the car industry."],
+    ["f", "Today, computers and [[machinery::Maschinen]] control production with very little [[supervision::Überwachung]] by humans. This has led to shorter [[delivery times::Lieferzeit]], so companies can [[react to::auf etw. reagieren]] consumers' needs more quickly."],
+    ["g", "However, automation has [[reduced::etw. verringern]] the number of [[unskilled::ungelernt]] workers that are needed, and many companies are [[laying off::jmdn. entlassen]] staff."],
+    ["h", "This, in turn, has caused a rise in [[unemployment::Arbeitslosigkeit]]."]
+   ] },
+ { n: 10, title: "Nah am Buchtext S. 76 bis 78: The changing workplace",
+   coll: [["rely", "to rely on sb to do sth|to rely on sb"], ["collaborate", "to collaborate on sth"], ["provide", "to provide legal assistance"], ["negotiate", "to negotiate with sb"]],
+   paras: [
+    ["a", "In the past, people were [[employed::jmdn. beschäftigen]] by the same company for their whole [[career::Karriere]], and they received [[job security::sicherer Arbeitsplatz]] [[in return::dafür, als Gegenleistung]] for their loyalty."],
+    ["b", "Computers and the Internet have [[transformed::etw. verwandeln, etw. verändern]] many traditional jobs. As the job market gets more [[competitive::hier: von Konkurrenzdenken geprägt]], [[computer literacy::Computerkenntnisse]] has become a [[basic requirement::Grundvoraussetzung]] for most jobs."],
+    ["c", "There has also been a [[growth::Wachstum (von/an etw.)]] in [[teleworking::Telearbeit]], which helps people who want to [[work part-time::Teilzeit arbeiten]] again after [[maternity leave|paternity leave|parental leave::(in) Elternzeit (sein)]]."],
+    ["d", "Teleworkers may feel lonely without [[colleagues::Kollege, Kollegin]] to [[interact with::hier: sich mit jmdm. austauschen]] face-to-face, but many feel that the benefits [[outweigh::gegenüber etw. überwiegen]] the disadvantages."],
+    ["e", "Because of mobile phones, people find it harder to [[switch off::abschalten]] after work. Those who have [[handed in their notice::kündigen]] or have [[been made redundant::hier: den Arbeitsplatz verlieren]] sometimes [[go freelance::freiberuflich tätig werden]]."],
+    ["f", "Freelancers do not get a regular [[salary::Gehalt]] or a [[company pension plan::betriebliche Altersvorsorge]], but many of them find their work more [[rewarding::befriedigend]]."],
+    ["g", "More and more companies are [[downsizing::verkleinern]] their workforce and prefer to [[outsource::eine Aufgabe nach außen vergeben]] certain tasks to freelancers or [[subcontractors::Subunternehmer(in)]]."],
+    ["h", "At the same time, some countries are experiencing a [[shortage of skilled workers::Fachkräftemangel]], so firms offer perks such as job-sharing or onsite childcare."]
    ] }
 ];
 

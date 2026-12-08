@@ -9,6 +9,7 @@ import { MAT_DAYS, MAT_LESSONS, MAT_REVIEW, MAT_TIPS, MAT_REVIEW_TIPS, MAT_EXAM,
 import { IT_DAYS, IT_LESSONS, IT_REVIEW, IT_TIPS, IT_REVIEW_TIPS, IT_EXAM, IT_EXAM_TIPS, IT_META, ITR_DAYS, ITR_LESSONS, ITR_REVIEW, ITR_TIPS, ITR_REVIEW_TIPS, ITR_EXAM, ITR_EXAM_TIPS, ITR_META } from "./data/it";
 import { SPI_DAYS, SPI_LESSONS, SPI_REVIEW, SPI_TIPS, SPI_REVIEW_TIPS, SPI_EXAM, SPI_EXAM_TIPS, SPI_META, SPIR_DAYS, SPIR_LESSONS, SPIR_REVIEW, SPIR_TIPS, SPIR_REVIEW_TIPS, SPIR_EXAM, SPIR_EXAM_TIPS, SPIR_META } from "./data/spi";
 import { GGK_DAYS, GGK_LESSONS, GGK_REVIEW, GGK_TIPS, GGK_REVIEW_TIPS, GGK_EXAM, GGK_EXAM_TIPS, GGK_META, GGK_CHECK } from "./data/ggk";
+import { EN_TESTS, EN_VOCAB, EN_META } from "./data/englisch";
 import { WL_DAYS, WL_LESSONS, WL_REVIEW, WL_TIPS, WL_REVIEW_TIPS, WL_EXAM, WL_EXAM_TIPS, WL_META, WLA_DAYS, WLA_LESSONS, WLA_REVIEW, WLA_TIPS, WLA_REVIEW_TIPS, WLA_EXAM, WLA_EXAM_TIPS, WLA_META } from "./data/wirtschaft";
 import type { AiExercise, Progress, SubjectProgress, View, Unit, Solver, PersonRow, Day, ExamTask, Review, Lesson, CourseMeta } from "./types";
 
@@ -19,7 +20,7 @@ const WHO_KEY = "schwingungen15.who";
 const OLD_KEY = "schwingungen15.v1";
 const keyFor = p => "schwingungen15.v2." + p;
 const blankSub = (): SubjectProgress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [] });
-const blank = (): Progress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [], ts: 0, inf: blankSub(), mat: blankSub(), wl: blankSub(), wla: blankSub(), it: blankSub(), itr: blankSub(), spi: blankSub(), spir: blankSub(), ggk: blankSub() });
+const blank = (): Progress => ({ b: {}, c: {}, x: {}, p: {}, r: {}, f: [], ts: 0, inf: blankSub(), mat: blankSub(), wl: blankSub(), wla: blankSub(), it: blankSub(), itr: blankSub(), spi: blankSub(), spir: blankSub(), ggk: blankSub(), en: blankSub() });
 function fill(st): Progress {
   const out = Object.assign(blank(), st || {});
   out.inf = Object.assign(blankSub(), out.inf || {});
@@ -31,17 +32,18 @@ function fill(st): Progress {
   out.spi = Object.assign(blankSub(), out.spi || {});
   out.spir = Object.assign(blankSub(), out.spir || {});
   out.ggk = Object.assign(blankSub(), out.ggk || {});
+  out.en = Object.assign(blankSub(), out.en || {});
   return out;
 }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-type Subject = "phys" | "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk";
-type Course = "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk";
+type Subject = "phys" | "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk" | "en";
+type Course = "inf" | "mat" | "wl" | "wla" | "it" | "itr" | "spi" | "spir" | "ggk" | "en";
 const ALT: Partial<Record<Subject, Course>> = { wl: "wla", it: "itr", spi: "spir" };
 const PARENT: Partial<Record<Subject, Course>> = { wla: "wl", itr: "it", spir: "spi" };
 const ALT_LABEL: Partial<Record<Subject, string>> = { wla: "Gleiche Arbeit", itr: "2-Hour-Rush", spir: "2-Hour-Rush" };
-const KP: Record<Course, string> = { inf: "i", mat: "m", wl: "w", wla: "a", it: "t", itr: "r", spi: "s", spir: "q", ggk: "g" };
+const KP: Record<Course, string> = { inf: "i", mat: "m", wl: "w", wla: "a", it: "t", itr: "r", spi: "s", spir: "q", ggk: "g", en: "e" };
 const isAlt = () => !!PARENT[SUBJ];
 const baseS = (): Subject => PARENT[SUBJ] || SUBJ;
 const COURSES = {
@@ -55,6 +57,7 @@ const COURSES = {
   spi: { DAYS: SPI_DAYS, EXAM: SPI_EXAM, REVIEW: SPI_REVIEW, LESSONS: SPI_LESSONS, TIPS: SPI_TIPS, REVIEW_TIPS: SPI_REVIEW_TIPS, EXAM_TIPS: SPI_EXAM_TIPS },
   spir: { DAYS: SPIR_DAYS, EXAM: SPIR_EXAM, REVIEW: SPIR_REVIEW, LESSONS: SPIR_LESSONS, TIPS: SPIR_TIPS, REVIEW_TIPS: SPIR_REVIEW_TIPS, EXAM_TIPS: SPIR_EXAM_TIPS },
   ggk: { DAYS: GGK_DAYS, EXAM: GGK_EXAM, REVIEW: GGK_REVIEW, LESSONS: GGK_LESSONS, TIPS: GGK_TIPS, REVIEW_TIPS: GGK_REVIEW_TIPS, EXAM_TIPS: GGK_EXAM_TIPS, CHECK: GGK_CHECK },
+  en: { DAYS: [] as Day[], EXAM: [] as ExamTask[], REVIEW: {} as Record<number, Review>, LESSONS: {} as Record<number, Lesson[]>, TIPS: {} as Record<string, string>, REVIEW_TIPS: {} as Record<string, string>, EXAM_TIPS: {} as Record<string, string> },
 };
 const COURSE_KEYS: Course[] = ["inf", "mat", "wl", "wla", "it", "itr", "spi", "spir", "ggk"];
 const SUBJ_KEY = "schwingungen15.subj";
@@ -67,7 +70,7 @@ function useCourse(s: Subject) {
   CHECK = (COURSES[s] as { CHECK?: Record<number, any[]> }).CHECK || {};
 }
 const savedSubj = lsGet(SUBJ_KEY);
-useCourse(savedSubj === "inf" || savedSubj === "mat" || ["wl", "wla", "it", "itr", "spi", "spir", "ggk"].includes(savedSubj) ? savedSubj as Subject : "phys");
+useCourse(savedSubj === "inf" || savedSubj === "mat" || ["wl", "wla", "it", "itr", "spi", "spir", "ggk", "en"].includes(savedSubj) ? savedSubj as Subject : "phys");
 function loadLocal(p) {
   let raw = lsGet(keyFor(p));
   if (!raw && p === "Marcus") raw = lsGet(OLD_KEY);
@@ -370,7 +373,7 @@ function logout() {
   signOutLocal();
   toast("Abgemeldet.");
   meInfo.admin = false;
-  if (EXTRA[cur]) go("start");
+  if (EXTRA[cur]) go(NAV[0][0]);
   showPicker(SERVER ? "login" : "start");
 }
 let authLostShown = false;
@@ -392,21 +395,22 @@ window.addEventListener("error", ev => toast("Fehler: " + (ev.message || "unbeka
 window.addEventListener("unhandledrejection", ev => { const r = ev.reason; if (r && (r.code === "cancelled" || r.name === "AbortError")) return; });
 
 function makeNav() {
+  if (SUBJ === "en") return EN_TESTS.map(t => ["vt" + t.n, "Test " + t.n, t.title]).concat([["vok", "Vokabelliste", "S. 74 bis 79, " + EN_VOCAB.length + " Einträge"]]);
   if (SUBJ !== "phys") return [["start", "Übersicht", "Ziel und Fortschritt"]].concat(DAYS.map(d => ["tag" + d.n, W() + " " + d.n, d.short])).concat([["klausur", "Probeklausur", MT().navExam], ["formeln", SUBJ === "wl" || SUBJ === "wla" || SUBJ === "ggk" ? "Merkblatt" : "Formeln", MT().formulasNav], ["fehler", "Fehlerheft", "Deine Fehler, ein Satz je Fehler"], ["regeln", "Spielregeln", "So holt ihr die Punkte"]]);
   return [["start", "Übersicht", "Countdown und Fortschritt"]].concat(DAYS.map(d => ["tag" + d.n, "Tag " + d.n, d.wd + " · " + d.short])).concat([["klausur", "Probeklausur", "90 min, 70 Punkte"], ["formeln", "Formeln", "Alles zum Auswendiglernen"], ["fehler", "Fehlerheft", "Deine Fehler, ein Satz je Fehler"], ["regeln", "Spielregeln", "So lernt ihr zu zweit"]]);
 }
 let NAV: string[][] = [];
-const ICONS = { start: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", klausur: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 1h6", formeln: "M15 4c-2.5 0-3 1.5-3.4 4L10 17c-.4 2.5-1 3.5-3 3.5M7.5 9.5h8M14 13l5 6M19 13l-5 6", fehler: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6", regeln: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" };
+const ICONS = { start: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", klausur: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 1h6", formeln: "M15 4c-2.5 0-3 1.5-3.4 4L10 17c-.4 2.5-1 3.5-3 3.5M7.5 9.5h8M14 13l5 6M19 13l-5 6", fehler: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6", regeln: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", vt: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7M9 8h3", vok: "M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z" };
 function buildNav() {
   const rail = document.getElementById("rail"), strip = document.getElementById("strip");
   rail.innerHTML = ""; strip.innerHTML = "";
   const ti = todayIdx();
-  const heads = SUBJ !== "phys" ? { 0: "Plan", 1: MT().unitsLabel, [DAYS.length + 1]: MT().beforeExam, [DAYS.length + 2]: "Werkzeuge" } : { 0: "Plan", 1: "Woche 1", 5: "Woche 2", 10: "Vor der Klausur", 11: "Werkzeuge" };
+  const heads = SUBJ === "en" ? { 0: "Vokabeltest", [EN_TESTS.length]: "Werkzeuge" } : SUBJ !== "phys" ? { 0: "Plan", 1: MT().unitsLabel, [DAYS.length + 1]: MT().beforeExam, [DAYS.length + 2]: "Werkzeuge" } : { 0: "Plan", 1: "Woche 1", 5: "Woche 2", 10: "Vor der Klausur", 11: "Werkzeuge" };
   NAV.forEach(([id, label, sub], i) => {
     if (heads[i]) rail.appendChild(el("div", "grp", heads[i]));
     const a = el("button", "nav"); a.type = "button"; a.dataset.go = id; a.dataset.id = id;
     const isDay = id.startsWith("tag");
-    const ico = isDay ? '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="rt" cx="12" cy="12" r="9"/><circle class="rf" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>' : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[id] + '"/></svg>';
+    const ico = isDay ? '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="rt" cx="12" cy="12" r="9"/><circle class="rf" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg>' : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONS[id] || (id.startsWith("vt") ? ICONS.vt : ICONS.start)) + '"/></svg>';
     a.innerHTML = ico + '<span class="lbl"><span>' + label + "</span><small>" + sub + "</small></span>" + (isDay ? '<span class="pct mono"></span>' : "");
     if (isDay && DAYS[+id.slice(3) - 1] && todayIdx() === +id.slice(3) - 1) a.classList.add("today");
     rail.appendChild(a);
@@ -1143,6 +1147,125 @@ function viewErrors() {
   return v;
 }
 
+const vtNorm = (x: string) => " " + String(x || "").toLowerCase().replace(/[’`´]/g, "'").replace(/[.,;:!?"()]/g, " ").replace(/\bsomebody\b|\bsomeone\b|\bsb\b/g, "sb").replace(/\bsomething\b|\bsth\b/g, "sth").replace(/\b(your|his|her|their|my|one)('s)?(?= notice)/g, "one's").replace(/-/g, " ").replace(/\s+/g, " ").trim().replace(/^to /, "") + " ";
+const vtSame = (a: string, alts: string[]) => { const n = vtNorm(a); return alts.some(x => vtNorm(x) === n); };
+function vtDist(a: string, b: string) { a = vtNorm(a).trim(); b = vtNorm(b).trim(); const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } } return d[b.length]; }
+const vtGrade = (pct: number) => ([[95, 15], [90, 14], [85, 13], [80, 12], [75, 11], [70, 10], [65, 9], [60, 8], [55, 7], [50, 6], [45, 5], [40, 4], [33, 3], [27, 2], [20, 1]].find(([m]) => pct >= m) || [0, 0])[1];
+type VtGap = { ans: string[]; de: string; l: string };
+type VtRec = { best?: number; last?: number; at?: number; ov?: Record<string, boolean> };
+function vtParse(t: { paras: [string, string][] }) {
+  const gaps: VtGap[] = [];
+  const html = t.paras.map(([l, txt]) => [l, txt.replace(/\[\[(.+?)::(.+?)\]\]/g, (_, a, de) => { gaps.push({ ans: a.split("|"), de, l }); return "\u0000" + (gaps.length - 1) + "\u0000"; })] as [string, string]);
+  return { gaps, html };
+}
+function vtStore(): Record<string, VtRec> { const m = mine() as SubjectProgress & { vt?: Record<string, VtRec> }; if (!m.vt) m.vt = {}; return m.vt; }
+function viewVocabTest(t) {
+  const v = el("div", "view"); v.id = "v-vt" + t.n;
+  const { gaps, html } = vtParse(t), total = t.coll.length + gaps.length;
+  const rec = (): VtRec => { const s = vtStore(); if (!s[t.n]) s[t.n] = {}; return s[t.n]; };
+  v.innerHTML = '<div class="dayhead"><span class="eyebrow">Englisch · Vokabeltest ' + t.n + ' von ' + EN_TESTS.length + ' · S. 74 bis 79</span><h1>' + t.title + '</h1><p class="lede">Aufbau wie im echten Test: erst die Kollokationen, dann die deutschen Wörter aus dem Kasten in der richtigen Form und mit Präposition in den Text schreiben. Danach abgeben.</p></div>';
+  const paper = el("section", "vt-paper");
+  paper.innerHTML = '<div class="vt-top"><span>TG 13 E</span><span class="vt-ttl">Vocabulary test</span><span class="vt-pt">PRACTICE TEST<small>The Working World</small></span></div>' +
+    '<div class="vt-meta"><div><span>Name:</span><b class="vt-name"></b></div><div><span>Total:</span><b class="vt-total"></b><em>/ ' + total + ' VP</em></div><div><span>Date:</span><b>' + new Date().toLocaleDateString("de-DE") + '</b></div><div><span>Grade:</span><b class="vt-grade"></b></div></div>';
+  (paper.querySelector(".vt-name") as HTMLElement).textContent = who || "";
+  const inputs: { inp: HTMLInputElement; ans: string[]; key: string; box: HTMLElement }[] = [];
+  const mkInp = (key: string, ans: string[], cls: string, w: number) => {
+    const box = el("span", "vt-slot" + (cls ? " " + cls : ""));
+    const inp = el("input", "vt-in"); inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off"); inp.setAttribute("autocorrect", "off");
+    inp.style.width = Math.max(7, Math.min(30, w + 3)) + "ch"; inp.value = ansGet("vt" + t.n + ":" + key);
+    inp.addEventListener("input", () => ansSet("vt" + t.n + ":" + key, inp.value));
+    box.appendChild(inp); inputs.push({ inp, ans, key, box }); return box;
+  };
+  const s1 = el("div", "vt-sec");
+  s1.innerHTML = '<h3>1. Name the corresponding collocation of Ch. 6</h3>';
+  const cg = el("div", "vt-coll");
+  t.coll.forEach(([w, a], i) => { const r = el("div", "vt-cr"); r.innerHTML = '<span>' + String.fromCharCode(97 + i) + ') ' + w + ' –</span>'; r.appendChild(mkInp("c" + i, [a], "wide", 24)); cg.appendChild(r); });
+  s1.appendChild(cg); s1.appendChild(el("div", "vt-pts", '<span class="vt-p1">___</span> / ' + t.coll.length + ' cr'));
+  paper.appendChild(s1);
+  const s2 = el("div", "vt-sec");
+  s2.innerHTML = '<h3>2. Fill in the word in its correct form with prepositions if needed (according to ch. 6).</h3>';
+  const boxw = el("div", "vt-box"); const per = Math.ceil(gaps.length / 4);
+  for (let c = 0; c < 4; c++) { const ul = el("ul"); gaps.slice(c * per, c * per + per).forEach(g => { const li = el("li"); li.textContent = g.de + " (" + g.l + ")"; ul.appendChild(li); }); boxw.appendChild(ul); }
+  s2.appendChild(boxw);
+  const txt = el("div", "vt-text");
+  html.forEach(([l, h]) => {
+    const p = el("p"); p.appendChild(el("b", "", l + ")"));
+    h.split("\u0000").forEach((part, i) => { if (i % 2 === 0) { if (part) p.appendChild(document.createTextNode(part)); } else { const gi = +part; p.appendChild(mkInp("g" + gi, gaps[gi].ans, "", gaps[gi].ans[0].length)); } });
+    txt.appendChild(p);
+  });
+  s2.appendChild(txt); s2.appendChild(el("div", "vt-pts", '<span class="vt-p2">___</span> / ' + gaps.length + ' cr'));
+  paper.appendChild(s2);
+  v.appendChild(paper);
+  const bar = el("div", "vt-bar");
+  const sub = el("button", "cta", "Abgeben und korrigieren"); sub.type = "button";
+  const again = el("button", "btn ghost", "Leeren und nochmal"); again.type = "button";
+  const info = el("span", "vt-info");
+  bar.appendChild(sub); bar.appendChild(again); bar.appendChild(info); v.appendChild(bar);
+  let checked = false;
+  const score = () => {
+    const ov = rec().ov || {};
+    let p1 = 0, p2 = 0;
+    inputs.forEach(x => { if (vtSame(x.inp.value, x.ans) || ov[x.key]) { if (x.key[0] === "c") p1++; else p2++; } });
+    return { p1, p2, sum: p1 + p2 };
+  };
+  const paint = () => {
+    const ov = rec().ov || {};
+    inputs.forEach(x => {
+      x.box.querySelectorAll(".vt-fix, .vt-ov").forEach(n => n.remove());
+      x.box.classList.remove("ok", "bad", "near");
+      x.inp.readOnly = checked;
+      if (!checked) return;
+      if (vtSame(x.inp.value, x.ans) || ov[x.key]) { x.box.classList.add("ok"); return; }
+      const near = !!x.inp.value.trim() && Math.min(...x.ans.map(a => vtDist(x.inp.value, a))) <= 2;
+      x.box.classList.add(near ? "near" : "bad");
+      const fix = el("span", "vt-fix"); fix.textContent = x.ans[0] + (near ? " · Rechtschreibung" : ""); x.box.appendChild(fix);
+      const o = el("button", "vt-ov", "zählt doch"); o.type = "button"; o.title = "Falls deine Antwort auch richtig ist, z. B. eine andere passende Form";
+      o.addEventListener("click", () => { const r = rec(); r.ov = r.ov || {}; r.ov[x.key] = true; finish(); });
+      x.box.appendChild(o);
+    });
+    const sc = score(), np = vtGrade(Math.round(sc.sum / total * 100)), r = rec();
+    (paper.querySelector(".vt-total") as HTMLElement).textContent = checked ? String(sc.sum) : "";
+    (paper.querySelector(".vt-grade") as HTMLElement).textContent = checked ? np + " NP" : "";
+    (paper.querySelector(".vt-p1") as HTMLElement).textContent = checked ? String(sc.p1) : "___";
+    (paper.querySelector(".vt-p2") as HTMLElement).textContent = checked ? String(sc.p2) : "___";
+    info.innerHTML = checked ? "<b>" + sc.sum + " von " + total + " VP</b> · etwa " + np + " Notenpunkte" + (r.best != null ? " · Bestwert " + r.best : "") : (r.best != null ? "Bestwert bisher: " + r.best + " von " + total + " VP" : "Noch nicht gemacht.");
+    sub.hidden = checked;
+  };
+  const finish = () => {
+    checked = true;
+    const r = rec(), sc = score();
+    r.last = sc.sum; r.at = Date.now(); r.best = Math.max(r.best || 0, sc.sum);
+    save(); paint();
+  };
+  sub.addEventListener("click", () => {
+    const empty = inputs.filter(x => !x.inp.value.trim()).length;
+    if (empty && sub.dataset.warned !== "1") { sub.dataset.warned = "1"; info.textContent = empty + " Lücken sind noch leer. Nochmal tippen gibt trotzdem ab."; return; }
+    rec().ov = {};
+    finish();
+    paper.scrollIntoView({ block: "start", behavior: reduceMotion() ? "auto" : "smooth" });
+  });
+  again.addEventListener("click", () => { inputs.forEach(x => { x.inp.value = ""; ansSet("vt" + t.n + ":" + x.key, ""); }); checked = false; delete sub.dataset.warned; rec().ov = {}; save(); paint(); inputs[0].inp.focus(); });
+  paint();
+  return v;
+}
+function viewVocabList() {
+  const v = el("div", "view"); v.id = "v-vok";
+  v.innerHTML = '<div class="dayhead"><span class="eyebrow">Englisch · The Working World</span><h1>Vokabelliste</h1><p class="lede">Alle Wörter für den Test, von „industrialization“ (S. 74) bis „to protect sb“ (S. 79). Deck eine Seite ab und frag dich selbst ab. Antippen zeigt das Wort.</p></div>';
+  const bar = el("div", "row"); bar.style.flexWrap = "wrap";
+  const tbl = el("div", "vok-list"); tbl.dataset.hide = "";
+  const mk = (txt: string, mode: string) => { const b = el("button", "btn", txt); b.type = "button"; b.addEventListener("click", () => { const on = tbl.dataset.hide === mode; tbl.dataset.hide = on ? "" : mode; tbl.querySelectorAll(".shown").forEach(x => x.classList.remove("shown")); bar.querySelectorAll(".btn").forEach(x => x.classList.remove("on")); if (!on) b.classList.add("on"); }); return b; };
+  bar.appendChild(mk("Deutsch abdecken", "de")); bar.appendChild(mk("Englisch abdecken", "en"));
+  v.appendChild(bar);
+  const card = el("section", "card");
+  let last = "";
+  EN_VOCAB.forEach(([pg, en, de]) => {
+    if (pg !== last) { last = pg; tbl.appendChild(el("div", "vok-pg", "Seite " + pg + " bis " + (+pg + 1))); }
+    const r = el("div", "vok-row"); const a = el("span", "vok-en"); a.textContent = en; const b = el("span", "vok-de"); b.textContent = de;
+    r.appendChild(a); r.appendChild(b); r.addEventListener("click", () => r.classList.toggle("shown")); tbl.appendChild(r);
+  });
+  card.appendChild(tbl); v.appendChild(card);
+  return v;
+}
 function viewRules() {
   if (SUBJ !== "phys") return viewRulesCourse();
   const v = el("div", "view"); v.id = "v-regeln";
@@ -1199,7 +1322,7 @@ function viewStartCourse() {
 function courseStats(st: Progress) {
   const keep = SUBJ, out = [];
   try {
-    SUBJECTS.forEach(si => {
+    SUBJECTS.filter(si => si.id !== "en").forEach(si => {
       useCourse(si.id);
       const ss = sub(fill(st)), a = allStats(ss);
       let exam = null, any = false; EXAM.forEach(t => { const v = parseFloat(String(ss.p[t.n])); if (!isNaN(v)) { exam = (exam || 0) + Math.max(0, Math.min(t.p, v)); any = true; } });
@@ -1402,7 +1525,7 @@ function initialView() {
   let id = "";
   try { id = (location.hash || "").slice(1); } catch (e) {}
   if (!known(id)) { try { id = localStorage.getItem(VKEY) || ""; } catch (e) {} }
-  return NAV.some(n => n[0] === id) ? id : "start";
+  return NAV.some(n => n[0] === id) ? id : NAV[0][0];
 }
 function go(id) { if (known(id)) route(id); }
 document.addEventListener("click", ev => {
@@ -1415,8 +1538,8 @@ document.addEventListener("keydown", ev => {
   if ((ev.key === "Enter" || ev.key === " ") && (ev.target as HTMLElement).matches?.('[data-go][role="button"]')) { ev.preventDefault(); go((ev.target as HTMLElement).dataset.go); }
 });
 function route(target) {
-  let id = target || cur || "start";
-  if (!known(id)) id = "start";
+  let id = target || cur || NAV[0][0];
+  if (!known(id)) id = NAV[0][0];
   const changed = cur !== null && cur !== id;
   try { localStorage.setItem(VKEY, id); } catch (e) {}
   if (!views[id]) {
@@ -1430,6 +1553,8 @@ function route(target) {
       else if (id === "statistik") v = viewStats();
       else if (id === "einstellungen") v = viewSettings();
       else if (id === "admin") v = viewAdmin();
+      else if (id.startsWith("vt")) v = viewVocabTest(EN_TESTS[+id.slice(2) - 1]);
+      else if (id === "vok") v = viewVocabList();
       else v = viewRules();
     } catch (e) {
       v = el("div", "view"); v.id = "v-" + id;
@@ -1528,7 +1653,7 @@ const INF_META: CourseMeta = {
   sugs: ["Erklär mir das Perzeptron, als wäre ich in der 9. Klasse.", "Warum kann ein Perzeptron XOR nicht?", "Gib mir eine neue Aufgabe zur Trenngeraden mit Lösung zum Aufklappen.", "Frag mich die Aktivierungsfunktionen ab, eine Frage nach der anderen."],
   errExample: "„Bei der Trenngeraden das Minus vergessen“"
 };
-const META: Record<Course, CourseMeta> = { inf: INF_META, mat: MAT_META, wl: WL_META, wla: WLA_META, it: IT_META, itr: ITR_META, spi: SPI_META, spir: SPIR_META, ggk: GGK_META };
+const META: Record<Course, CourseMeta> = { inf: INF_META, mat: MAT_META, wl: WL_META, wla: WLA_META, it: IT_META, itr: ITR_META, spi: SPI_META, spir: SPIR_META, ggk: GGK_META, en: EN_META };
 let sample = null, turns = [], ctl = null, busy = false;
 let aiOffText = "Der KI-Tutor läuft über Claude und funktioniert, wenn du die Seite in Claude geöffnet hast (claude.ai oder die Claude-App). Dafür brauchst du keinen API-Schlüssel. Beim ersten Frage-Klick fragt Claude einmal, ob die Seite deine Claude-Nutzung verwenden darf.";
 async function serverSample(input, opts) {
@@ -2264,6 +2389,7 @@ const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; 
   { id: "it", name: "IT Theorie", exams: [{ s: "it", term: "13/1", label: "1. Arbeit", topic: "IoT und SPI" }] },
   { id: "spi", name: "IT Praxis", exams: [{ s: "spi", term: "13/1", label: "1. Arbeit", topic: "SPI programmieren" }] },
   { id: "ggk", name: "GGK", exams: [{ s: "ggk", term: "13/1", label: "1. Arbeit", topic: "Kalter Krieg" }] },
+  { id: "en", name: "Englisch", exams: [{ s: "en", term: "13/1", label: "Vokabeltest", topic: "The Working World, S. 74–79" }] },
 ];
 const PALETTE: Record<string, [string, string, string]> = {
   phys: ["#0a84ff", "#5e5ce6", "#64d2ff"],
@@ -2273,6 +2399,7 @@ const PALETTE: Record<string, [string, string, string]> = {
   it: ["#4f6bed", "#00b4d8", "#8e8cff"],
   spi: ["#22a55b", "#00c7be", "#a3e635"],
   ggk: ["#d9413a", "#c8902b", "#8e5cf0"],
+  en: ["#2563eb", "#e11d48", "#0ea5e9"],
 };
 const subjInfo = (s: Subject = baseS()) => SUBJECTS.find(x => x.id === s) || SUBJECTS[0];
 const SUBJ_NAME = (s?: Subject) => subjInfo(s).name;
@@ -2354,7 +2481,7 @@ subjMenu.addEventListener("click", ev => {
   subjOpen(false);
   const s = b.dataset.pick as Subject;
   if (s !== baseS()) setSubject(s);
-  if (EXTRA[cur]) go("start");
+  if (EXTRA[cur]) go(NAV[0][0]);
 });
 buildSubjMenu();
 NAV = makeNav();

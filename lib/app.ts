@@ -1134,19 +1134,6 @@ function viewErrors() {
     mine().f.slice().reverse().forEach((f, ri) => { const idx = mine().f.length - 1 - ri; const li = el("li"); li.appendChild(el("span", "d", f.d)); const t = el("span"); t.textContent = f.t; li.appendChild(t); const b = el("button", "", "Löschen"); b.type = "button"; b.addEventListener("click", () => { mine().f.splice(idx, 1); save(); render(); }); li.appendChild(b); list.appendChild(li); }); };
   v.querySelector("#feForm").addEventListener("submit", ev => { ev.preventDefault(); const i = v.querySelector<HTMLInputElement>("#feIn"); const t = i.value.trim(); if (!t) return; const now = new Date(); mine().f.push({ t, d: String(now.getDate()).padStart(2, "0") + "." + String(now.getMonth() + 1).padStart(2, "0") + "." }); i.value = ""; save(); render(); });
   v._render = render; render();
-  const op = other();
-  if (op) {
-    const sec = el("section", "card"); sec.id = "partnerFe";
-    sec.innerHTML = '<h2>Fehlerheft von ' + op + ' <span class="cnt">zum Mitlernen, nur lesen</span></h2><ul class="fe-list pfe"></ul>';
-    v.appendChild(sec);
-    const pl = sec.querySelector("ul");
-    v._renderPartner = () => {
-      pl.innerHTML = ""; const ps = partner[op] && sub(partner[op]);
-      if (!ps || !ps.f.length) { pl.appendChild(el("li", "", '<span class="d">–</span><span style="color:var(--muted)">' + op + ' hat noch nichts eingetragen.</span><span></span>')); return; }
-      ps.f.slice().reverse().forEach(f => { const li = el("li"); li.appendChild(el("span", "d", f.d)); const t = el("span"); t.textContent = f.t; li.appendChild(t); li.appendChild(el("span", "")); pl.appendChild(li); });
-    };
-    v._renderPartner();
-  }
   return v;
 }
 
@@ -2233,8 +2220,6 @@ function diffEvents(a, b, kp = "", tp = "", vp = "") {
     const sc = examScoreOf(b);
     ev.push({ key: kp + "exam", type: "examdone", text: tp + me + " hat die Probeklausur fertig korrigiert: " + String(sc).replace(".", ",") + " von 70 Punkten (" + Math.round(sc / 70 * 100) + " %).", view: vp + "klausur", anchor: "examTotal" });
   }
-  const known = new Set(a.f.map(f => f.d + "|" + f.t));
-  b.f.forEach(f => { if (!known.has(f.d + "|" + f.t)) ev.push({ key: kp + "f:" + cutL(f.d + f.t, 70), type: "fehler", text: tp + me + " hat ins Fehlerheft geschrieben: „" + cutL(f.t, 110) + "“", view: vp + "fehler", anchor: "partnerFe" }); });
   return ev;
 }
 function allEvents(a, b) {

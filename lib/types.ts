@@ -28,6 +28,7 @@ export interface Progress {
   spi?: SubjectProgress;
   spir?: SubjectProgress;
   ggk?: SubjectProgress;
+  eth?: SubjectProgress;
   en?: SubjectProgress;
 }
 

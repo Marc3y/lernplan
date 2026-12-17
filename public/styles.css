@@ -863,6 +863,12 @@ body::before { background:
 .sm-t b { font-size: 14.5px; font-weight: 600; }
 .sm-t small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-ex.on::after { content: "✓"; color: var(--accent); font-weight: 700; }
+.sm-now { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--d1); flex: none; display: inline-block; vertical-align: middle; }
+.sm-now::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--d1); opacity: 0; animation: smNow 2s ease-out infinite; }
+.sm-t b .sm-now { margin-left: 7px; position: relative; top: -1px; }
+@keyframes smNow { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
+html[data-motion="off"] .sm-now::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sm-now::after { animation: none; } }
 .bell-btn, .acct-btn { background: transparent; }
 .bell-btn:hover { background: var(--fill); }
 .acct-btn { padding: 3px 10px 3px 3px; box-shadow: 0 0 0 1px var(--line); height: 36px; }

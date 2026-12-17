@@ -2369,7 +2369,7 @@ function refreshPartnerMarks() {
   });
 }
 
-const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; label: string; topic: string }[] }[] = [
+const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; label: string; topic: string; now?: boolean }[] }[] = [
   { id: "phys", name: "Physik", exams: [{ s: "phys", term: "13/1", label: "1. Arbeit", topic: "Schwingungen" }] },
   { id: "inf", name: "Informatik", exams: [{ s: "inf", term: "13/1", label: "1. Arbeit", topic: "Neuronale Netze" }] },
   { id: "mat", name: "Mathe", exams: [{ s: "mat", term: "13/1", label: "1. Arbeit", topic: "Vektorgeometrie" }] },
@@ -2377,7 +2377,7 @@ const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; 
   { id: "it", name: "IT Theorie", exams: [{ s: "it", term: "13/1", label: "1. Arbeit", topic: "IoT und SPI" }] },
   { id: "spi", name: "IT Praxis", exams: [{ s: "spi", term: "13/1", label: "1. Arbeit", topic: "SPI programmieren" }] },
   { id: "ggk", name: "GGK", exams: [{ s: "ggk", term: "13/1", label: "1. Arbeit", topic: "Kalter Krieg" }] },
-  { id: "eth", name: "Ethik", exams: [{ s: "eth", term: "13/1", label: "1. Arbeit", topic: "Freiheit, Recht und Gerechtigkeit" }] },
+  { id: "eth", name: "Ethik", exams: [{ s: "eth", term: "13/1", label: "1. Arbeit", topic: "Freiheit, Recht und Gerechtigkeit", now: true }] },
   { id: "en", name: "Englisch", exams: [{ s: "en", term: "13/1", label: "Vokabeltest", topic: "The Working World, S. 74–79" }] },
 ];
 const PALETTE: Record<string, [string, string, string]> = {
@@ -2414,6 +2414,7 @@ function applyPrefs() {
   r.dataset.aimore = prefs.aiMore ? "on" : "off";
   r.dataset.tips = prefs.tips ? "on" : "off";
 }
+const NOW_DOT = '<span class="sm-now" role="img" aria-label="Aktuelle Arbeit" title="Aktuelle Arbeit"></span>';
 function buildSubjMenu() {
   const m = document.getElementById("subjSeg"); m.innerHTML = "";
   SUBJECTS.forEach(si => {
@@ -2421,11 +2422,13 @@ function buildSubjMenu() {
     it.style.setProperty("--d1", PALETTE[si.id][0]); it.style.setProperty("--d2", PALETTE[si.id][1]);
     const row = el("button", "sm-row", '<span class="sm-dot" aria-hidden="true"></span><span class="sm-n"></span>' + CHEV_R); row.type = "button"; row.setAttribute("role", "menuitem"); row.setAttribute("aria-haspopup", "menu");
     row.querySelector(".sm-n").textContent = si.name;
+    if (si.exams.some(e => e.now)) row.querySelector(".sm-n").insertAdjacentHTML("afterend", NOW_DOT);
     const subm = el("div", "sm-sub"); subm.setAttribute("role", "menu");
     const inner = el("div", "sm-sub-in"); inner.appendChild(el("div", "sm-h", si.name));
     si.exams.forEach(ex => {
       const b = el("button", "sm-ex", '<span class="sm-term"></span><span class="sm-t"><b></b><small></small></span>'); b.type = "button"; b.setAttribute("role", "menuitemradio"); b.dataset.pick = ex.s;
       b.querySelector(".sm-term").textContent = ex.term; b.querySelector("b").textContent = ex.label; b.querySelector("small").textContent = ex.topic;
+      if (ex.now) b.querySelector(".sm-t b").insertAdjacentHTML("beforeend", NOW_DOT);
       inner.appendChild(b);
     });
     subm.appendChild(inner); it.appendChild(row); it.appendChild(subm); m.appendChild(it);

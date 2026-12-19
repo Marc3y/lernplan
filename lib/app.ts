@@ -2380,7 +2380,7 @@ const SUBJECTS: { id: Subject; name: string; exams: { s: Subject; term: string; 
   { id: "it", name: "IT Theorie", exams: [{ s: "it", term: "13/1", label: "1. Arbeit", topic: "IoT und SPI" }] },
   { id: "spi", name: "IT Praxis", exams: [{ s: "spi", term: "13/1", label: "1. Arbeit", topic: "SPI programmieren" }] },
   { id: "ggk", name: "GGK", exams: [{ s: "ggk", term: "13/1", label: "1. Arbeit", topic: "Kalter Krieg" }] },
-  { id: "eth", name: "Ethik", exams: [{ s: "eth", term: "13/1", label: "1. Arbeit", topic: "Freiheit, Recht und Gerechtigkeit", now: true }] },
+  { id: "eth", name: "Ethik", exams: [{ s: "eth", term: "13/1", label: "1. Arbeit", topic: "Freiheit, Recht und Gerechtigkeit" }] },
   { id: "en", name: "Englisch", exams: [{ s: "en", term: "13/1", label: "Vokabeltest", topic: "The Working World, S. 74–79" }] },
 ];
 const PALETTE: Record<string, [string, string, string]> = {

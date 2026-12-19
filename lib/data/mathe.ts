@@ -400,7 +400,7 @@ export const MAT_EXAM_TIPS: Record<string, string> = deep<Record<string, string>
 
 export const MAT_META: CourseMeta = deep<CourseMeta>({
  brand: "Vektorgeometrie",
- label: "Mathe",
+ label: "Mathe gAN 1",
  word: "Teil",
  unitsLabel: "Lernteile",
  eyebrow: "Mathe · Vektorgeometrie 6 bis 6.6 · Arbeit am Donnerstag, 12.11.",

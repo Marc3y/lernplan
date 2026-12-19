@@ -21,6 +21,7 @@ export interface Progress {
   ai?: Record<string, AiExercise[]>;
   inf?: SubjectProgress;
   mat?: SubjectProgress;
+  mat2?: SubjectProgress;
   wl?: SubjectProgress;
   wla?: SubjectProgress;
   it?: SubjectProgress;
